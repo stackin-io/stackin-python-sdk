@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.31.2 — 2026-11-29
+
+### Bug Fixes
+- **deps:** bump pytest to 9.2.0 (CVE-2025-71176)
+
 ## v0.31.1 — 2026-11-26
 
 ### Docs
