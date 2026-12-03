@@ -454,6 +454,23 @@ held only as a summary is an `APIError` 409 with `code == "RECEIVED_XML_NOT_AVAI
 (manifest it first), and an account with nothing left to pay for it a
 `PaymentRequiredError` with `code == "RECEIVED_PAYMENT_REQUIRED"`.
 
+## Received documents: stats, detail and DANFE
+
+```python
+from stackin import ReceivedInvoices
+
+received = ReceivedInvoices(api_key="...")
+
+received.stats(days=30)               # counts, amount, suppliers, pending answers (1 to 365 days)
+received.detail(received_id)          # summary, full NF-e once it arrived, events
+with open("danfe.pdf", "wb") as file:
+    file.write(received.pdf(received_id))   # bytes; 404 until the full document arrived
+```
+
+`received_id` is the `id` that `Invoice.received()` returns. A PDF the account has
+nothing left to pay for is a `PaymentRequiredError`. Listing, syncing, the XML and the
+manifestation stay on `Invoice`.
+
 ## NBS, activity warnings and language
 
 An NFS-e line takes `nbs`, the NBS code of the service (nine digits or dotted,

@@ -39,6 +39,7 @@ from .core.ibs_cbs import (
 )
 from .core.items import CatalogItem, Items, ItemSaved
 from .core.nbs import NbsSuggestion, NbsSuggestions, ReferenceSource
+from .core.received import ReceivedInvoices
 from .core.reference import KINDS, FiscalReference, Kind
 from .core.taxpayer import Taxpayer
 from .core.types import Direction, DocumentType, Environment, Manifestation, Purpose
@@ -53,6 +54,7 @@ __all__ = [
     "CatalogItem",
     "ItemSaved",
     "Webhooks",
+    "ReceivedInvoices",
     "Company",
     "EVENTS",
     "FiscalReference",
