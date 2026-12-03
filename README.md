@@ -471,6 +471,21 @@ with open("danfe.pdf", "wb") as file:
 nothing left to pay for is a `PaymentRequiredError`. Listing, syncing, the XML and the
 manifestation stay on `Invoice`.
 
+## What the company may fill, numbering and connected apps
+
+```python
+from stackin import Company
+
+company = Company(api_key="...")
+
+company.nfse_profile(service_code="01.07.02")   # NFS-e fields and settings it may fill
+company.document_counters()                     # the next number per document type and serie
+company.connected_apps()                        # apps authorized on the company, with scopes
+```
+
+`nfse_profile()` also takes `competence_date`; both default to the company's own.
+`company.update()` keeps writing the address and fiscal fields.
+
 ## NBS, activity warnings and language
 
 An NFS-e line takes `nbs`, the NBS code of the service (nine digits or dotted,
