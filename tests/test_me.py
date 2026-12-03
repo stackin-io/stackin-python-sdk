@@ -51,14 +51,10 @@ class ReadsTest(unittest.TestCase):
         for name, (path, kind) in READS.items():
             with self.subTest(name=name):
                 body = kind()
-                (args, kwargs), result = _sent(
-                    lambda c, n=name: getattr(c, n)(), body
-                )
+                (args, kwargs), result = _sent(lambda c, n=name: getattr(c, n)(), body)
 
                 self.assertEqual(args[:2], ("GET", f"{BASE}{path}"))
-                self.assertEqual(
-                    kwargs["headers"]["Authorization"], "Bearer k"
-                )
+                self.assertEqual(kwargs["headers"]["Authorization"], "Bearer k")
                 self.assertIsNone(kwargs["json"])
                 self.assertIsInstance(result, kind)
 
@@ -78,9 +74,7 @@ class ReadsTest(unittest.TestCase):
                 patch("stackin.core.client.requests.request") as request,
                 self.assertRaises(APIError) as caught,
             ):
-                request.return_value = FakeResponse(
-                    403, {"detail": USER_REQUIRED}
-                )
+                request.return_value = FakeResponse(403, {"detail": USER_REQUIRED})
                 getattr(_me(), name)()
             self.assertEqual(caught.exception.status_code, 403)
             self.assertEqual(caught.exception.detail["error"], "user_required")
@@ -92,9 +86,7 @@ class ReadsTest(unittest.TestCase):
                 patch("stackin.core.client.requests.request") as request,
                 self.assertRaises(APIError) as caught,
             ):
-                request.return_value = FakeResponse(
-                    status, {"detail": "refused"}
-                )
+                request.return_value = FakeResponse(status, {"detail": "refused"})
                 _me().profile()
             self.assertEqual(caught.exception.status_code, status)
 
@@ -106,9 +98,7 @@ class CreditTransactionsTest(unittest.TestCase):
         self.assertEqual(kwargs["params"], {})
 
     def test_every_filter_goes_out(self):
-        since = datetime(
-            2026, 12, 1, 9, 0, tzinfo=timezone(timedelta(hours=-3))
-        )
+        since = datetime(2026, 12, 1, 9, 0, tzinfo=timezone(timedelta(hours=-3)))
         (_, kwargs), _ = _sent(
             lambda c: c.credit_transactions(
                 limit=10,
@@ -191,9 +181,7 @@ class MarkReadTest(unittest.TestCase):
             response=EmptyResponse(),
         )
 
-        self.assertEqual(
-            args[:2], ("POST", f"{BASE}/me/notifications/read-all")
-        )
+        self.assertEqual(args[:2], ("POST", f"{BASE}/me/notifications/read-all"))
         self.assertIsNone(result)
 
     def test_an_id_cannot_leave_its_segment(self):

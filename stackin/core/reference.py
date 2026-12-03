@@ -224,9 +224,7 @@ class FiscalReference(_Client):
         """The states or provinces of a country, by its two-letter code."""
         return cast(
             list[dict],
-            self._request(
-                "GET", f"/countries/{_country_segment(code)}/subdivisions"
-            ),
+            self._request("GET", f"/countries/{_country_segment(code)}/subdivisions"),
         )
 
     def fiscal_fields(self, code: str) -> list[dict]:
@@ -237,9 +235,7 @@ class FiscalReference(_Client):
         """
         return cast(
             list[dict],
-            self._request(
-                "GET", f"/countries/{_country_segment(code)}/fiscal-fields"
-            ),
+            self._request("GET", f"/countries/{_country_segment(code)}/fiscal-fields"),
         )
 
     def item_fields(self, document_type: str) -> list[dict]:
@@ -257,9 +253,7 @@ class FiscalReference(_Client):
         A mask is accepted. A CEP without 8 digits is an APIError 422 and
         an unknown one a 404, when the address is typed by hand.
         """
-        return cast(
-            dict, self._request("GET", f"/postal-codes/{_segment(cep)}")
-        )
+        return cast(dict, self._request("GET", f"/postal-codes/{_segment(cep)}"))
 
     def nbs_suggestions(self, service_code: str) -> NbsSuggestions:
         """The NBS codes NFS-e Anexo VIII pairs with a service code.

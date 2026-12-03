@@ -16,9 +16,7 @@ def _client():
 
 def _sent(call, payload=None):
     with patch("stackin.core.client.requests.request") as request:
-        request.return_value = FakeResponse(
-            200, payload if payload is not None else {}
-        )
+        request.return_value = FakeResponse(200, payload if payload is not None else {})
         result = call(_client())
     return request.call_args, result
 
@@ -43,9 +41,7 @@ class GetTest(unittest.TestCase):
         body = {"id": INTEGRATION_ID, "provider": "shop"}
         (args, _), result = _sent(lambda c: c.get(INTEGRATION_ID), body)
 
-        self.assertEqual(
-            args[:2], ("GET", f"{BASE}/integrations/{INTEGRATION_ID}")
-        )
+        self.assertEqual(args[:2], ("GET", f"{BASE}/integrations/{INTEGRATION_ID}"))
         self.assertEqual(result, body)
 
 
@@ -103,9 +99,7 @@ class OrdersTest(unittest.TestCase):
 class DataRequestsTest(unittest.TestCase):
     def test_verb_path_and_parsed_list(self):
         rows = [{"id": "r1", "kind": "export"}]
-        (args, _), result = _sent(
-            lambda c: c.data_requests(INTEGRATION_ID), rows
-        )
+        (args, _), result = _sent(lambda c: c.data_requests(INTEGRATION_ID), rows)
 
         self.assertEqual(
             args[:2],

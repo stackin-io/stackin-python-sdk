@@ -39,9 +39,7 @@ class Integrations(_Client):
 
         A plain list, not a page.
         """
-        return cast(
-            list, self._request("GET", "/integrations", company=company)
-        )
+        return cast(list, self._request("GET", "/integrations", company=company))
 
     def get(self, integration_id: str, *, company: str | None = None) -> dict:
         """One integration by the `id` `list()` returns.

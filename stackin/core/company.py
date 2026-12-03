@@ -71,9 +71,7 @@ class Company(_Client):
         params: dict[str, Any] = {}
         if service_code is not None:
             if not _SERVICE_CODE.fullmatch(service_code):
-                raise ValueError(
-                    "service_code must be like 1.07, 01.07.02 or 010702"
-                )
+                raise ValueError("service_code must be like 1.07, 01.07.02 or 010702")
             params["service_code"] = service_code
         if competence_date is not None:
             if isinstance(competence_date, str):
@@ -96,9 +94,7 @@ class Company(_Client):
         """
         return cast(
             list,
-            self._request(
-                "GET", "/company/document-counters", company=company
-            ),
+            self._request("GET", "/company/document-counters", company=company),
         )
 
     def connected_apps(self, *, company: str | None = None) -> list:

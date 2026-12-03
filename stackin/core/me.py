@@ -70,16 +70,12 @@ class Me(_Client):
 
         return cast(
             dict,
-            self._request(
-                "GET", "/me/account/credit-transactions", params=params
-            ),
+            self._request("GET", "/me/account/credit-transactions", params=params),
         )
 
     def credit_packs(self) -> builtins.list:
         """The credit packs available for purchase."""
-        return cast(
-            builtins.list, self._request("GET", "/me/account/credit-packs")
-        )
+        return cast(builtins.list, self._request("GET", "/me/account/credit-packs"))
 
     def notifications(
         self, *, limit: int | None = None, offset: int | None = None
@@ -99,18 +95,14 @@ class Me(_Client):
                 raise ValueError("offset must be 0 or more")
             params["offset"] = offset
 
-        return cast(
-            dict, self._request("GET", "/me/notifications", params=params)
-        )
+        return cast(dict, self._request("GET", "/me/notifications", params=params))
 
     def mark_notification_read(self, notification_id: str) -> None:
         """Marks one notification as read.
 
         An id the inbox does not show is an APIError 404.
         """
-        self._request(
-            "POST", f"/me/notifications/{_segment(notification_id)}/read"
-        )
+        self._request("POST", f"/me/notifications/{_segment(notification_id)}/read")
 
     def mark_all_notifications_read(self) -> None:
         """Marks every open notification the inbox shows as read."""

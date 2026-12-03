@@ -16,9 +16,7 @@ def _company():
 
 def _sent(call, payload=None):
     with patch("stackin.core.client.requests.request") as request:
-        request.return_value = FakeResponse(
-            200, payload if payload is not None else {}
-        )
+        request.return_value = FakeResponse(200, payload if payload is not None else {})
         result = call(_company())
     return request.call_args, result
 
@@ -37,9 +35,7 @@ class ReadsTest(unittest.TestCase):
                     patch("stackin.core.client.requests.request") as request,
                     self.assertRaises(APIError) as caught,
                 ):
-                    request.return_value = FakeResponse(
-                        status, {"detail": "refused"}
-                    )
+                    request.return_value = FakeResponse(status, {"detail": "refused"})
                     call(_company())
                 self.assertEqual(caught.exception.status_code, status)
 
@@ -82,9 +78,7 @@ class NfseProfileTest(unittest.TestCase):
                 (_, kwargs), _ = _sent(
                     lambda c, v=value: c.nfse_profile(competence_date=v)
                 )
-                self.assertEqual(
-                    kwargs["params"], {"competence_date": "2026-12-01"}
-                )
+                self.assertEqual(kwargs["params"], {"competence_date": "2026-12-01"})
 
     def test_service_code_the_api_refuses_is_refused_first(self):
         for code in ("", "abc", "1.07.02.1", "12345"):
@@ -99,9 +93,7 @@ class NfseProfileTest(unittest.TestCase):
     def test_service_code_forms_the_api_takes_pass(self):
         for code in ("1.07", "01.07.02", "010702"):
             with self.subTest(code=code):
-                (_, kwargs), _ = _sent(
-                    lambda c, v=code: c.nfse_profile(service_code=v)
-                )
+                (_, kwargs), _ = _sent(lambda c, v=code: c.nfse_profile(service_code=v))
                 self.assertEqual(kwargs["params"], {"service_code": code})
 
 
@@ -110,9 +102,7 @@ class DocumentCountersTest(unittest.TestCase):
         rows = [{"document_type": "nfe", "series": "1", "next_number": 12}]
         (args, kwargs), result = _sent(lambda c: c.document_counters(), rows)
 
-        self.assertEqual(
-            args[:2], ("GET", f"{BASE}/company/document-counters")
-        )
+        self.assertEqual(args[:2], ("GET", f"{BASE}/company/document-counters"))
         self.assertIsNone(kwargs["json"])
         self.assertEqual(result, rows)
 

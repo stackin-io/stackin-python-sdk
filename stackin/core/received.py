@@ -17,9 +17,7 @@ class ReceivedInvoices(_Client):
     call over the client's own.
     """
 
-    def stats(
-        self, *, days: int | None = None, company: str | None = None
-    ) -> dict:
+    def stats(self, *, days: int | None = None, company: str | None = None) -> dict:
         """Counts, amount, suppliers and pending answers over `days`.
 
         `days` is 1 to 365 (the API's default is 30). Reads what was

@@ -38,9 +38,7 @@ def _refused(call, status, detail="refused"):
 
 class StatsTest(unittest.TestCase):
     def test_no_days_sends_no_params(self):
-        (args, kwargs), _ = _sent(
-            lambda c: c.stats(), FakeResponse(200, {"total": 0})
-        )
+        (args, kwargs), _ = _sent(lambda c: c.stats(), FakeResponse(200, {"total": 0}))
 
         self.assertEqual(args[:2], ("GET", f"{BASE}/received-invoices/stats"))
         self.assertEqual(kwargs["params"], {})
@@ -65,9 +63,7 @@ class StatsTest(unittest.TestCase):
             request.assert_not_called()
 
     def test_company_names_the_header(self):
-        (_, kwargs), _ = _sent(
-            lambda c: c.stats(company="acme"), FakeResponse(200, {})
-        )
+        (_, kwargs), _ = _sent(lambda c: c.stats(company="acme"), FakeResponse(200, {}))
 
         self.assertEqual(kwargs["headers"]["X-Stackin-Company"], "acme")
 
@@ -93,9 +89,7 @@ class DetailTest(unittest.TestCase):
         self.assertEqual(result, payload)
 
     def test_an_id_cannot_leave_its_segment(self):
-        (args, _), _ = _sent(
-            lambda c: c.detail("a/b?x"), FakeResponse(200, {})
-        )
+        (args, _), _ = _sent(lambda c: c.detail("a/b?x"), FakeResponse(200, {}))
         self.assertEqual(args[1], f"{BASE}/received-invoices/a%2Fb%3Fx/detail")
 
         for value in ("", ".", ".."):

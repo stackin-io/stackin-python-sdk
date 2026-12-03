@@ -15,9 +15,7 @@ def _client():
 
 def _sent(call, payload=None):
     with patch("stackin.core.client.requests.request") as request:
-        request.return_value = FakeResponse(
-            200, payload if payload is not None else []
-        )
+        request.return_value = FakeResponse(200, payload if payload is not None else [])
         result = call(_client())
     return request.call_args, result
 
@@ -37,9 +35,7 @@ class SubdivisionsTest(unittest.TestCase):
         rows = [{"code": "SP", "name": "Sao Paulo"}]
         (args, _), result = _sent(lambda c: c.subdivisions("br"), rows)
 
-        self.assertEqual(
-            args[:2], ("GET", f"{BASE}/countries/BR/subdivisions")
-        )
+        self.assertEqual(args[:2], ("GET", f"{BASE}/countries/BR/subdivisions"))
         self.assertEqual(result, rows)
 
     def test_a_code_cannot_leave_its_segment(self):
@@ -63,9 +59,7 @@ class FiscalFieldsTest(unittest.TestCase):
         rows = [{"name": "tax_regime", "type": "select"}]
         (args, _), result = _sent(lambda c: c.fiscal_fields("BR"), rows)
 
-        self.assertEqual(
-            args[:2], ("GET", f"{BASE}/countries/BR/fiscal-fields")
-        )
+        self.assertEqual(args[:2], ("GET", f"{BASE}/countries/BR/fiscal-fields"))
         self.assertEqual(result, rows)
 
     def test_a_code_of_the_wrong_size_is_refused(self):
@@ -78,16 +72,12 @@ class ItemFieldsTest(unittest.TestCase):
         rows = [{"name": "ncm", "required": True}]
         (args, _), result = _sent(lambda c: c.item_fields("nfe"), rows)
 
-        self.assertEqual(
-            args[:2], ("GET", f"{BASE}/document-types/nfe/item-fields")
-        )
+        self.assertEqual(args[:2], ("GET", f"{BASE}/document-types/nfe/item-fields"))
         self.assertEqual(result, rows)
 
     def test_a_type_cannot_leave_its_segment(self):
         (args, _), _ = _sent(lambda c: c.item_fields("a/b?x"))
-        self.assertEqual(
-            args[1], f"{BASE}/document-types/a%2Fb%3Fx/item-fields"
-        )
+        self.assertEqual(args[1], f"{BASE}/document-types/a%2Fb%3Fx/item-fields")
 
         for value in ("", ".", ".."):
             with self.subTest(value=value), self.assertRaises(ValueError):
@@ -125,9 +115,7 @@ class PostalCodeTest(unittest.TestCase):
                 patch("stackin.core.client.requests.request") as request,
                 self.assertRaises(APIError) as caught,
             ):
-                request.return_value = FakeResponse(
-                    status, {"detail": "no address"}
-                )
+                request.return_value = FakeResponse(status, {"detail": "no address"})
                 _client().postal_code("01310100")
             self.assertEqual(caught.exception.status_code, status)
 
@@ -148,8 +136,6 @@ class RefusalsTest(unittest.TestCase):
                     patch("stackin.core.client.requests.request") as request,
                     self.assertRaises(APIError) as caught,
                 ):
-                    request.return_value = FakeResponse(
-                        status, {"detail": "refused"}
-                    )
+                    request.return_value = FakeResponse(status, {"detail": "refused"})
                     call(_client())
                 self.assertEqual(caught.exception.status_code, status)

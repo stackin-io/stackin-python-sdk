@@ -50,9 +50,7 @@ class XmlTest(unittest.TestCase):
 
     def test_company_names_the_header(self):
         (_, kwargs), _ = _sent(
-            lambda c: c.xml(
-                KEY, document_type=DocumentType.NFE, company="acme"
-            ),
+            lambda c: c.xml(KEY, document_type=DocumentType.NFE, company="acme"),
             XmlResponse(body=b"<a/>"),
         )
 
@@ -73,9 +71,7 @@ class XmlTest(unittest.TestCase):
         for status in (401, 403, 404):
             with self.subTest(status=status):
                 with patch("stackin.core.client.requests.request") as request:
-                    request.return_value = FakeResponse(
-                        status, {"detail": "refused"}
-                    )
+                    request.return_value = FakeResponse(status, {"detail": "refused"})
                     with self.assertRaises(APIError) as caught:
                         _invoice().xml(KEY, document_type=DocumentType.NFE)
                 self.assertEqual(caught.exception.status_code, status)
