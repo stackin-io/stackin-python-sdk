@@ -124,6 +124,9 @@ client.reissue(invoice["id"])  # retries a rejected/failed submission
 with open("nota.pdf", "wb") as file:
     file.write(client.pdf(access_key, document_type=DocumentType.NFSE))
 
+# The authorized XML of an issued document, as text, read from what the API stored.
+xml = client.xml(access_key, document_type=DocumentType.NFSE)
+
 # NFE requires ncm/cfop on every item, plus the buyer's full recipient_address:
 client.issue(
     document_type=DocumentType.NFE,

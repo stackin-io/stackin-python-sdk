@@ -709,6 +709,28 @@ class Invoice(_Client):
             ),
         )
 
+    def xml(
+        self,
+        access_key: str,
+        *,
+        document_type: DocumentType,
+        company: str | None = None,
+    ) -> str:
+        """The authorized XML of a document this company issued, as text.
+
+        An NF-e is its `nfeProc` when the SEFAZ's answer was kept, else
+        the signed NF-e; an NFS-e is what the national ADN returned. It is
+        read from what the API stored, so the authorizer is not called.
+        A key the company does not have is an APIError 404.
+        """
+        response = self._send(
+            "GET",
+            f"/invoices/{_invoice_segment(access_key)}/xml",
+            params={"document_type": document_type.value},
+            company=company,
+        )
+        return response.content.decode("utf-8")
+
     def received_xml(
         self,
         access_key: str,
