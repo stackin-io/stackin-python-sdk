@@ -28,6 +28,17 @@ _SECRET_MAX = 255
 _URL_MAX = 500
 
 
+def _checked_events(events: Sequence[str]) -> list[str]:
+    if isinstance(events, str):
+        raise ValueError("events must be a list of event names")
+    unknown = sorted(set(events) - set(EVENTS))
+    if unknown:
+        raise ValueError(
+            f"unknown events: {', '.join(unknown)}. Known: {', '.join(EVENTS)}"
+        )
+    return list(events)
+
+
 class Webhooks(_Client):
     """Client for the company's webhook endpoints."""
 
@@ -57,15 +68,7 @@ class Webhooks(_Client):
 
         payload: dict[str, Any] = {"url": url, "secret": secret}
         if events is not None:
-            if isinstance(events, str):
-                raise ValueError("events must be a list of event names")
-            unknown = sorted(set(events) - set(EVENTS))
-            if unknown:
-                raise ValueError(
-                    f"unknown events: {', '.join(unknown)}. "
-                    f"Known: {', '.join(EVENTS)}"
-                )
-            payload["events"] = list(events)
+            payload["events"] = _checked_events(events)
 
         return cast(
             dict,
@@ -85,6 +88,29 @@ class Webhooks(_Client):
         An id this company does not have is an APIError 404.
         """
         self._request("DELETE", f"/webhooks/{_segment(endpoint_id)}", company=company)
+
+    def update_events(
+        self,
+        endpoint_id: str,
+        events: Sequence[str],
+        *,
+        company: str | None = None,
+    ) -> dict:
+        """Replaces the events an active endpoint receives.
+
+        `events` come from EVENTS and replace the current set; deliveries
+        already queued are kept. Returns the endpoint, without its secret.
+        An unknown or inactive id is an APIError 404.
+        """
+        return cast(
+            dict,
+            self._request(
+                "PATCH",
+                f"/webhooks/{_segment(endpoint_id)}",
+                json={"events": _checked_events(events)},
+                company=company,
+            ),
+        )
 
     def deliveries(
         self,
