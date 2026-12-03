@@ -1,5 +1,6 @@
 """Integrations: the read-only routes under /integrations."""
 
+from typing import Any
 import unittest
 from unittest.mock import patch
 
@@ -79,7 +80,7 @@ class OrdersTest(unittest.TestCase):
                 self.assertEqual(kwargs["params"], {"status": status})
 
     def test_what_the_api_refuses_is_refused_first(self):
-        cases = {
+        cases: dict[str, dict[str, Any]] = {
             "status": {"status": "paid"},
             "page": {"page": 0},
             "page ": {"page": 10001},
