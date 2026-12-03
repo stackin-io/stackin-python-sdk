@@ -761,6 +761,18 @@ for found in ref.nbs_suggestions("1.07").suggestions:
 ref.cities("santa rita", state="SP")   # [{"country": "BR", "code": "...", "name": "...", "state": "SP"}]
 ```
 
+The same client lists what a company form needs:
+
+```python
+ref.countries()                  # countries a company can be registered under
+ref.subdivisions("BR")           # the country's states
+ref.fiscal_fields("BR")          # what Company.update(fiscal_fields=...) takes
+ref.item_fields("nfe")           # the per-item fields of nfe or nfse
+ref.postal_code("01310-100")     # street, neighborhood, IBGE city code and state of a CEP
+```
+
+An unknown CEP is an `APIError` 404 and one without 8 digits a 422.
+
 Three things worth knowing before you loop:
 
 - **These share the invoice read allowance** — 600 calls a minute per key, the same bucket `consult()`, `history()`, `received()` and `pdf()` draw from. One `search()` page beats N `get()` calls.

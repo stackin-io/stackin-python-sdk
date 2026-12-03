@@ -31,6 +31,13 @@ def _segment(value: str) -> str:
     return quote(value, safe="")
 
 
+def _country_segment(code: str) -> str:
+    """A two-letter country code as one path segment."""
+    if len(code) != 2:
+        raise ValueError("code must be a two-letter country code")
+    return _segment(code.upper())
+
+
 KINDS = (
     "cfop",
     "ncm",
@@ -205,6 +212,54 @@ class FiscalReference(_Client):
             params["state"] = state.upper()
 
         return cast(list[dict], self._request("GET", "/cities", params=params))
+
+    def countries(self) -> list[dict]:
+        """Every country a company can be registered under.
+
+        Each row names the fiscal documents Stackin issues there.
+        """
+        return cast(list[dict], self._request("GET", "/countries"))
+
+    def subdivisions(self, code: str) -> list[dict]:
+        """The states or provinces of a country, by its two-letter code."""
+        return cast(
+            list[dict],
+            self._request(
+                "GET", f"/countries/{_country_segment(code)}/subdivisions"
+            ),
+        )
+
+    def fiscal_fields(self, code: str) -> list[dict]:
+        """The company fiscal fields of a country.
+
+        What `fiscal_fields` of `Company.update()` takes, with labels,
+        types and options.
+        """
+        return cast(
+            list[dict],
+            self._request(
+                "GET", f"/countries/{_country_segment(code)}/fiscal-fields"
+            ),
+        )
+
+    def item_fields(self, document_type: str) -> list[dict]:
+        """The per-item fields of a document type (`nfe`, `nfse`)."""
+        return cast(
+            list[dict],
+            self._request(
+                "GET", f"/document-types/{_segment(document_type)}/item-fields"
+            ),
+        )
+
+    def postal_code(self, cep: str) -> dict:
+        """The street, neighborhood, IBGE city code and state of a CEP.
+
+        A mask is accepted. A CEP without 8 digits is an APIError 422 and
+        an unknown one a 404, when the address is typed by hand.
+        """
+        return cast(
+            dict, self._request("GET", f"/postal-codes/{_segment(cep)}")
+        )
 
     def nbs_suggestions(self, service_code: str) -> NbsSuggestions:
         """The NBS codes NFS-e Anexo VIII pairs with a service code.
