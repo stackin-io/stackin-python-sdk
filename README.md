@@ -503,6 +503,38 @@ integrations.data_requests(integration_id)            # personal-data requests, 
 `per_page` (1 to 100), and returns a page. An id the company does not have is an
 `APIError` 404.
 
+## The user: profile, account and notifications
+
+`Me` reads a person's own data, so it needs an OAuth token a user approved. An API key
+belongs to a company, not a person, and gets an `APIError` 403 whose
+`detail["error"]` is `"user_required"`.
+
+```python
+from stackin import APIError, Me
+
+me = Me(api_key="OAUTH_ACCESS_TOKEN")
+
+me.profile()                          # name, e-mail, language
+me.account()                          # the account the user bills on and its balance
+me.usage()                            # the plan and how much of it is used
+me.usage_details()                    # usage by day, money charged, next renewal
+me.plans()                            # plans the account can switch to
+me.credit_transactions(limit=20, type="purchase")   # the ledger, a page
+me.credit_packs()                     # credit packs for purchase
+page = me.notifications(limit=20)     # unread first, with the unread count and total
+me.mark_notification_read(notification_id)
+me.mark_all_notifications_read()
+
+try:
+    Me(api_key="COMPANY_API_KEY").profile()
+except APIError as error:
+    assert error.status_code == 403 and error.detail["error"] == "user_required"
+```
+
+`credit_transactions()` also takes `offset`, `sort_by`, `order_by`, `company_id` and a
+timezone-aware `since`; `notifications()` takes `limit` (1 to 100) and `offset`. Both
+mark calls return `None`, and an id the inbox does not show is a 404.
+
 ## NBS, activity warnings and language
 
 An NFS-e line takes `nbs`, the NBS code of the service (nine digits or dotted,

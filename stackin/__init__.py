@@ -39,6 +39,7 @@ from .core.ibs_cbs import (
 )
 from .core.integrations import ORDER_STATUSES, Integrations
 from .core.items import CatalogItem, Items, ItemSaved
+from .core.me import Me
 from .core.nbs import NbsSuggestion, NbsSuggestions, ReferenceSource
 from .core.received import ReceivedInvoices
 from .core.reference import KINDS, FiscalReference, Kind
@@ -55,6 +56,7 @@ __all__ = [
     "CatalogItem",
     "ItemSaved",
     "Webhooks",
+    "Me",
     "Integrations",
     "ORDER_STATUSES",
     "ReceivedInvoices",
