@@ -37,6 +37,7 @@ from .core.ibs_cbs import (
     IbsCbsIndicators,
     IbsCbsRates,
 )
+from .core.integrations import ORDER_STATUSES, Integrations
 from .core.items import CatalogItem, Items, ItemSaved
 from .core.nbs import NbsSuggestion, NbsSuggestions, ReferenceSource
 from .core.received import ReceivedInvoices
@@ -54,6 +55,8 @@ __all__ = [
     "CatalogItem",
     "ItemSaved",
     "Webhooks",
+    "Integrations",
+    "ORDER_STATUSES",
     "ReceivedInvoices",
     "Company",
     "EVENTS",

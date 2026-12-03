@@ -486,6 +486,23 @@ company.connected_apps()                        # apps authorized on the company
 `nfse_profile()` also takes `competence_date`; both default to the company's own.
 `company.update()` keeps writing the address and fiscal fields.
 
+## Integrations (read only)
+
+```python
+from stackin import Integrations
+
+integrations = Integrations(api_key="...")
+
+integrations.list()                                   # every integration, with order counts
+integrations.get(integration_id)                      # one, by the id list() returns
+integrations.orders(integration_id, status="rejected", page=1, per_page=50)
+integrations.data_requests(integration_id)            # personal-data requests, newest first
+```
+
+`orders()` takes `status` from `stackin.ORDER_STATUSES`, `page` (1 to 10000) and
+`per_page` (1 to 100), and returns a page. An id the company does not have is an
+`APIError` 404.
+
 ## NBS, activity warnings and language
 
 An NFS-e line takes `nbs`, the NBS code of the service (nine digits or dotted,
