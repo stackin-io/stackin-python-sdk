@@ -152,9 +152,7 @@ class UpdateEventsTest(unittest.TestCase):
 
     def test_company_names_the_header(self):
         (_, kwargs), _ = _sent(
-            lambda c: c.update_events(
-                ENDPOINT_ID, ["invoice.rejected"], company="acme"
-            )
+            lambda c: c.update_events(ENDPOINT_ID, ["invoice.rejected"], company="acme")
         )
 
         self.assertEqual(kwargs["headers"]["X-Stackin-Company"], "acme")
