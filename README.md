@@ -124,6 +124,9 @@ client.reissue(invoice["id"])  # retries a rejected/failed submission
 with open("nota.pdf", "wb") as file:
     file.write(client.pdf(access_key, document_type=DocumentType.NFSE))
 
+# The authorized XML of an issued document, as text, read from what the API stored.
+xml = client.xml(access_key, document_type=DocumentType.NFSE)
+
 # NFE requires ncm/cfop on every item, plus the buyer's full recipient_address:
 client.issue(
     document_type=DocumentType.NFE,
@@ -451,6 +454,87 @@ held only as a summary is an `APIError` 409 with `code == "RECEIVED_XML_NOT_AVAI
 (manifest it first), and an account with nothing left to pay for it a
 `PaymentRequiredError` with `code == "RECEIVED_PAYMENT_REQUIRED"`.
 
+## Received documents: stats, detail and DANFE
+
+```python
+from stackin import ReceivedInvoices
+
+received = ReceivedInvoices(api_key="...")
+
+received.stats(days=30)               # counts, amount, suppliers, pending answers (1 to 365 days)
+received.detail(received_id)          # summary, full NF-e once it arrived, events
+with open("danfe.pdf", "wb") as file:
+    file.write(received.pdf(received_id))   # bytes; 404 until the full document arrived
+```
+
+`received_id` is the `id` that `Invoice.received()` returns. A PDF the account has
+nothing left to pay for is a `PaymentRequiredError`. Listing, syncing, the XML and the
+manifestation stay on `Invoice`.
+
+## What the company may fill, numbering and connected apps
+
+```python
+from stackin import Company
+
+company = Company(api_key="...")
+
+company.nfse_profile(service_code="01.07.02")   # NFS-e fields and settings it may fill
+company.document_counters()                     # the next number per document type and serie
+company.connected_apps()                        # apps authorized on the company, with scopes
+```
+
+`nfse_profile()` also takes `competence_date`; both default to the company's own.
+`company.update()` keeps writing the address and fiscal fields.
+
+## Integrations (read only)
+
+```python
+from stackin import Integrations
+
+integrations = Integrations(api_key="...")
+
+integrations.list()                                   # every integration, with order counts
+integrations.get(integration_id)                      # one, by the id list() returns
+integrations.orders(integration_id, status="rejected", page=1, per_page=50)
+integrations.data_requests(integration_id)            # personal-data requests, newest first
+```
+
+`orders()` takes `status` from `stackin.ORDER_STATUSES`, `page` (1 to 10000) and
+`per_page` (1 to 100), and returns a page. An id the company does not have is an
+`APIError` 404.
+
+## The user: profile, account and notifications
+
+`Me` reads a person's own data, so it needs an OAuth token a user approved. An API key
+belongs to a company, not a person, and gets an `APIError` 403 whose
+`detail["error"]` is `"user_required"`.
+
+```python
+from stackin import APIError, Me
+
+me = Me(api_key="OAUTH_ACCESS_TOKEN")
+
+me.profile()                          # name, e-mail, language
+me.account()                          # the account the user bills on and its balance
+me.usage()                            # the plan and how much of it is used
+me.usage_details()                    # usage by day, money charged, next renewal
+me.plans()                            # plans the account can switch to
+me.credit_transactions(limit=20, type="purchase")   # the ledger, a page
+me.credit_packs()                     # credit packs for purchase
+page = me.notifications(limit=20)     # unread first, with the unread count and total
+me.mark_notification_read(notification_id)
+me.mark_all_notifications_read()
+
+try:
+    Me(api_key="COMPANY_API_KEY").profile()
+except APIError as error:
+    assert error.status_code == 403 and error.detail["error"] == "user_required"
+```
+
+`credit_transactions()` also takes `offset`, `sort_by`, `order_by`, `company_id` and a
+timezone-aware `since`; `notifications()` takes `limit` (1 to 100) and `offset`. Both
+mark calls return `None`, and an id the inbox does not show is a 404.
+
 ## NBS, activity warnings and language
 
 An NFS-e line takes `nbs`, the NBS code of the service (nine digits or dotted,
@@ -725,6 +809,18 @@ for found in ref.nbs_suggestions("1.07").suggestions:
 ```python
 ref.cities("santa rita", state="SP")   # [{"country": "BR", "code": "...", "name": "...", "state": "SP"}]
 ```
+
+The same client lists what a company form needs:
+
+```python
+ref.countries()                  # countries a company can be registered under
+ref.subdivisions("BR")           # the country's states
+ref.fiscal_fields("BR")          # what Company.update(fiscal_fields=...) takes
+ref.item_fields("nfe")           # the per-item fields of nfe or nfse
+ref.postal_code("01310-100")     # street, neighborhood, IBGE city code and state of a CEP
+```
+
+An unknown CEP is an `APIError` 404 and one without 8 digits a 422.
 
 Three things worth knowing before you loop:
 
