@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.32.0 — 2026-12-03
+
+### Features
+- **webhooks:** update the events of an endpoint (#78)
+
 ## v0.31.2 — 2026-11-29
 
 ### Bug Fixes
