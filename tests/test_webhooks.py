@@ -131,6 +131,71 @@ class DeleteTest(unittest.TestCase):
         self.assertEqual(caught.exception.status_code, 404)
 
 
+class UpdateEventsTest(unittest.TestCase):
+    def test_replaces_the_events(self):
+        row = {
+            "id": ENDPOINT_ID,
+            "url": "https://shop.test/hook",
+            "events": ["invoice.cancelled"],
+            "environment": "sandbox",
+            "is_active": True,
+            "created_at": "2026-12-03T10:00:00Z",
+        }
+        (args, kwargs), result = _sent(
+            lambda c: c.update_events(ENDPOINT_ID, ("invoice.cancelled",)),
+            payload=row,
+        )
+
+        self.assertEqual(args[:2], ("PATCH", f"{BASE}/webhooks/{ENDPOINT_ID}"))
+        self.assertEqual(kwargs["json"], {"events": ["invoice.cancelled"]})
+        self.assertEqual(result, row)
+
+    def test_company_names_the_header(self):
+        (_, kwargs), _ = _sent(
+            lambda c: c.update_events(ENDPOINT_ID, ["invoice.rejected"], company="acme")
+        )
+
+        self.assertEqual(kwargs["headers"]["X-Stackin-Company"], "acme")
+
+    def test_refusals_before_the_call(self):
+        cases: dict[str, Any] = {
+            "unknown events": ["invoice.paid"],
+            "list of event": "invoice.authorized",
+        }
+        for message, events in cases.items():
+            with (
+                self.subTest(message),
+                patch("stackin.core.client.requests.request") as request,
+                self.assertRaisesRegex(ValueError, message),
+            ):
+                _hooks().update_events(ENDPOINT_ID, events)
+            request.assert_not_called()
+
+    def test_the_id_cannot_leave_its_segment(self):
+        with self.assertRaises(ValueError):
+            _hooks().update_events("..", ["invoice.rejected"])
+
+    def test_unknown_id_is_an_api_error(self):
+        with self.assertRaises(APIError) as caught:
+            _sent(
+                lambda c: c.update_events(ENDPOINT_ID, ["invoice.rejected"]),
+                404,
+                {"detail": "webhook not found"},
+            )
+
+        self.assertEqual(caught.exception.status_code, 404)
+
+    def test_unknown_event_at_the_api_is_an_api_error(self):
+        with self.assertRaises(APIError) as caught:
+            _sent(
+                lambda c: c.update_events(ENDPOINT_ID, ["invoice.rejected"]),
+                422,
+                {"detail": "unknown event"},
+            )
+
+        self.assertEqual(caught.exception.status_code, 422)
+
+
 class DeliveriesTest(unittest.TestCase):
     def test_pagination_goes_out(self):
         (args, kwargs), _ = _sent(lambda c: c.deliveries(limit=5, offset=10))
