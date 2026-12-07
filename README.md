@@ -283,6 +283,39 @@ SaleTerms.from_invoice(invoice)
 
 `SaleTerms.from_invoice()` reads the five stored fields from an invoice detail, each `None` when absent. `Items.create()`, `upsert()` and `update()` take `net_weight`, `gross_weight`, `ibs_cbs_cst` and `ibs_cbs_class`.
 
+### IBS/CBS fields of the NF-e (NT 2025.002, 2026.005, 2026.006, 2026.008)
+
+`issue()` and `validate()` take, for an NF-e only and each left out of the body when unset: `supply_place_indicator` (cIndOp, 6 digits), `advance_payment_keys` (1 to 99 access keys of the model-55 notes that billed advance payments), `issuer_ibs_cbs_regime` (`"1"` to `"4"`), `issuer_suframa_registration` (8 or 9 digits) and `payment_links` (1 to 99 `PaymentLink`: `transaction_id`, `method`, `receiver_tax_id`, `psp_tax_id_root`). A `Product` takes `simples_activity` (`"01"`, `"02"`, `"03"`, `"04"` or `"90"`), `net_unit_price` and `net_amount` (sent as a pair), `referenced_document` (a `ReferencedDocument`: `access_key` and optionally `item_number`), and its `ibs_cbs` takes `simples_national` (an `IbsCbsSimplesNational`: `ibs_rate` and `cbs_rate`). `SaleTerms.from_invoice()` reads the five order-level fields back from the invoice detail.
+
+The SDK checks each field's own shape (patterns, lengths, ranges, code sets); the rules between them (which regime fits which CRT, the key check digits, repeated keys, the net amount against the quantity, the `gTribSN` fill table) are the API's, answered as an `APIError`.
+
+In production the API refuses `issuer_ibs_cbs_regime`, `payment_links`, `simples_activity`, `net_unit_price`, `net_amount` and `ibs_cbs.simples_national` before 2026-12-14 (`FIELD_NOT_IN_PRODUCTION_YET`); homologation takes them now. `supply_place_indicator`, `advance_payment_keys`, `issuer_suframa_registration` and `referenced_document` reach production now.
+
+```python
+from stackin.br import IbsCbs, IbsCbsSimplesNational, PaymentLink, Product, ReferencedDocument
+
+client.issue(
+    ...,
+    supply_place_indicator="010101",
+    issuer_suframa_registration="123456789",
+    payment_links=[
+        PaymentLink(transaction_id="TX-0001", method="17", receiver_tax_id="11222333000181", psp_tax_id_root="00000000")
+    ],
+    items=[
+        Product(
+            description="Teclado",
+            ncm="84716052",
+            cfop="5102",
+            simples_activity="01",
+            net_unit_price=9.5,
+            net_amount=19.0,
+            referenced_document=ReferencedDocument(access_key="3526...", item_number=1),
+            ibs_cbs=IbsCbs(cst="000", classification="000001", simples_national=IbsCbsSimplesNational(cbs_rate=0.9)),
+        )
+    ],
+)
+```
+
 ## Retrying safely
 
 Issuing is the one call you must not repeat blindly. If the response is lost — a
@@ -625,6 +658,31 @@ invoice.issue(
         iss=IssDetails(rate=Decimal("2.5"), retention="none"),
     ),
 )
+```
+
+### NFS-e fields of NT 009 (homologation only)
+
+These work only in the homologation layout; production refuses each with its layout code (`FOREIGN_TRADE_FIELD_LAYOUT_UNSUPPORTED`, `DEDUCTIONS_LAYOUT_UNSUPPORTED`, `IBS_CBS_FIELD_LAYOUT_UNSUPPORTED`). Each is left out of the body when unset, and the API owns the rules between fields.
+
+- `ForeignTrade` takes `invoice_number` (nFatura, up to 20 digits), `invoice_amount` (vFatura), `import_duimp` (nDUIMP, 15 characters), `export_due` (nDUE, 14 characters) and `exchange_contract` (nContCambio, up to 20 digits). `temporary_goods` 2 needs `import_declaration` in production or `import_duimp` in homologation; 3 needs `export_registration` or `export_due`.
+- `Deductions.foreign_trade_adjustment` is a signed `Decimal`, never zero, for an exported service (`iss.taxation="export"`). It may go alone.
+- `IbsCbs.condominium` (a `Condominium`) is for the `99.05` service code only: `original_due_date`, `charges` (1 to 20 `CondominiumCharge`, each with optional `details` of `CondominiumChargeDetail`) and optionally `discounts` (1 to 10 `CondominiumDiscount`). The charges must add up to the line amount.
+
+```python
+from datetime import date
+from decimal import Decimal
+
+from stackin.br import Condominium, CondominiumCharge, Deductions, IbsCbs, NfseDetails
+
+IbsCbs(
+    cst="000",
+    classification="000001",
+    condominium=Condominium(
+        original_due_date=date(2026, 12, 10),
+        charges=[CondominiumCharge(type="01", amount=Decimal("1500.00"))],
+    ),
+)
+NfseDetails(deductions=Deductions(foreign_trade_adjustment=Decimal("-120.50")))
 ```
 
 An MEI cannot state `municipal_service_code`, `iss.rate`, `federal`, `deductions`, a

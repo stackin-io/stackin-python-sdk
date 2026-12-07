@@ -3,6 +3,10 @@
 from stackin.br.export import Export
 from stackin.br.nfse import (
     ApproximateTaxes,
+    Condominium,
+    CondominiumCharge,
+    CondominiumChargeDetail,
+    CondominiumDiscount,
     Construction,
     DeductionDocument,
     DeductionSupplier,
@@ -37,11 +41,19 @@ from stackin.br.nfse import (
     ServiceAddress,
     Substitution,
 )
-from stackin.br.product import Fuel, IbsCbs, PresumedCredit, Product
+from stackin.br.product import (
+    Fuel,
+    IbsCbs,
+    IbsCbsSimplesNational,
+    PresumedCredit,
+    Product,
+    ReferencedDocument,
+)
 from stackin.br.terms import (
     Intermediary,
     Payment,
     PaymentCard,
+    PaymentLink,
     SaleTerms,
     Transport,
     TransportVolume,
@@ -87,6 +99,10 @@ from stackin.br.tax import (
 
 __all__ = [
     "ApproximateTaxes",
+    "Condominium",
+    "CondominiumCharge",
+    "CondominiumChargeDetail",
+    "CondominiumDiscount",
     "Construction",
     "DeductionDocument",
     "DeductionSupplier",
@@ -123,6 +139,7 @@ __all__ = [
     "Intermediary",
     "Payment",
     "PaymentCard",
+    "PaymentLink",
     "SaleTerms",
     "Transport",
     "TransportVolume",
@@ -130,6 +147,8 @@ __all__ = [
     "Fuel",
     "Export",
     "IbsCbs",
+    "IbsCbsSimplesNational",
+    "ReferencedDocument",
     "PresumedCredit",
     "Tax",
     "Icms00",

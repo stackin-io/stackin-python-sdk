@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from stackin.br.nfse import (
     NFSE_KEY_PATTERN,
+    Condominium,
     IbsCbsDeferral,
     IbsCbsGovernment,
     IbsCbsRecipient,
@@ -17,6 +18,23 @@ from stackin.br.nfse import (
     RealEstate,
 )
 from stackin.br.tax import Tax
+
+
+class IbsCbsSimplesNational(BaseModel):
+    """The NF-e `gTribSN`: the IBS and CBS of a Simples Nacional issuer."""
+
+    ibs_rate: float | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="pIBSSN, percent: the effective IBS rate in the regime.",
+    )
+    cbs_rate: float = Field(
+        ge=0, le=100, description="pCBSSN, percent: the effective CBS rate."
+    )
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.model_dump(mode="json", exclude_none=True)
 
 
 class IbsCbs(BaseModel):
@@ -104,9 +122,35 @@ class IbsCbs(BaseModel):
     presumed_credit: str | None = Field(
         default=None, pattern=r"^\d{2}$", description="cCredPres, NFS-e only."
     )
+    condominium: Condominium | None = Field(
+        default=None,
+        description=(
+            "condominios, NFS-e only, for cTribNac 99.05. Homologation "
+            "layout (NT 009) only: production refuses it."
+        ),
+    )
+    simples_national: IbsCbsSimplesNational | None = Field(
+        default=None,
+        description=(
+            "gTribSN, NF-e only: the IBS and CBS of a Simples Nacional "
+            "issuer. In production from 2026-12-14."
+        ),
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude_none=True)
+
+
+class ReferencedDocument(BaseModel):
+    """The NF-e `det/DFeReferenciado`: an item of another document."""
+
+    access_key: str = Field(
+        pattern=r"^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$",
+        description="chaveAcesso, any model.",
+    )
+    item_number: int | None = Field(
+        default=None, ge=1, le=990, description="nItem, the line referred to."
+    )
 
 
 class PresumedCredit(BaseModel):
@@ -170,6 +214,10 @@ _BR_FIELDS = {
     "ibs_cbs",
     "tax",
     "fuel",
+    "simples_activity",
+    "net_unit_price",
+    "net_amount",
+    "referenced_document",
 }
 
 
@@ -272,6 +320,23 @@ class Product(BaseModel):
     fuel: Fuel | None = Field(
         default=None, description="The fuel group (comb), NF-e only."
     )
+    simples_activity: Literal["01", "02", "03", "04", "90"] | None = Field(
+        default=None, description="cAtivSN, the Simples Nacional activity, NF-e only."
+    )
+    net_unit_price: float | None = Field(
+        default=None,
+        ge=0,
+        description="vUnComLiq, NF-e only: sent together with net_amount.",
+    )
+    net_amount: float | None = Field(
+        default=None,
+        ge=0,
+        description="vProdLiq, NF-e only: sent together with net_unit_price.",
+    )
+    referenced_document: ReferencedDocument | None = Field(
+        default=None,
+        description="DFeReferenciado, NF-e only: the item of another document.",
+    )
 
     service_code: str | None = Field(
         default=None, description="LC 116/2003 item.subitem, nfse only."
@@ -333,6 +398,14 @@ class Product(BaseModel):
         """Without a catalog item there is nothing to fill it from."""
         if self.description is None and self.item_id is None:
             raise ValueError("description is required unless item_id is given")
+        return self
+
+    @model_validator(mode="after")
+    def _net_values_together(self) -> Product:
+        """vUnComLiq and vProdLiq travel as a pair."""
+        if (self.net_unit_price is None) != (self.net_amount is None):
+            raise ValueError("send net_unit_price and net_amount together")
+
         return self
 
     @model_validator(mode="after")

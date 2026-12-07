@@ -14,7 +14,13 @@ import requests
 from stackin.br.export import Export
 from stackin.br.nfse import NfseDetails
 from stackin.br.product import Product
-from stackin.br.terms import Intermediary, Payment, Transport, terms_payload
+from stackin.br.terms import (
+    Intermediary,
+    Payment,
+    PaymentLink,
+    Transport,
+    terms_payload,
+)
 from stackin.core.address import Address
 from stackin.core.exceptions import APIError, ConnectionFailedError, _api_error
 from stackin.core.types import (
@@ -379,6 +385,11 @@ def _issue_payload(
     transport: Transport | None,
     payments: list[Payment] | None,
     change: Decimal | None,
+    supply_place_indicator: str | None,
+    advance_payment_keys: list[str] | None,
+    issuer_ibs_cbs_regime: str | None,
+    issuer_suframa_registration: str | None,
+    payment_links: list[PaymentLink] | None,
     recipient_municipal_registration: str | None,
     foreign_id_missing_reason: int | None,
     nfse: NfseDetails | None,
@@ -442,6 +453,11 @@ def _issue_payload(
         transport=transport,
         payments=payments,
         change=change,
+        supply_place_indicator=supply_place_indicator,
+        advance_payment_keys=advance_payment_keys,
+        issuer_ibs_cbs_regime=issuer_ibs_cbs_regime,
+        issuer_suframa_registration=issuer_suframa_registration,
+        payment_links=payment_links,
     )
     payload.update(terms)
     if document_type is DocumentType.NFE:
@@ -524,6 +540,11 @@ class Invoice(_Client):
         transport: Transport | None = None,
         payments: list[Payment] | None = None,
         change: Decimal | None = None,
+        supply_place_indicator: str | None = None,
+        advance_payment_keys: list[str] | None = None,
+        issuer_ibs_cbs_regime: str | None = None,
+        issuer_suframa_registration: str | None = None,
+        payment_links: list[PaymentLink] | None = None,
         recipient_municipal_registration: str | None = None,
         foreign_id_missing_reason: int | None = None,
         nfse: NfseDetails | None = None,
@@ -592,6 +613,15 @@ class Invoice(_Client):
         are the API's; only the fixed code sets are checked here. A line's
         `net_weight` and `gross_weight` (kg per unit) are NF-e only too.
 
+        NF-e only as well, each left out of the body when unset:
+        `supply_place_indicator` (cIndOp, 6 digits), `advance_payment_keys`
+        (1 to 99 access keys, gPagAntecipado), `issuer_ibs_cbs_regime`
+        (tpRegimeIBSCBS, "1" to "4"), `issuer_suframa_registration`
+        (ISUFEmit, 8 or 9 digits) and `payment_links` (1 to 99
+        `PaymentLink`, gPgtoVinc). In production the API refuses
+        `issuer_ibs_cbs_regime` and `payment_links` before 2026-12-14
+        (FIELD_NOT_IN_PRODUCTION_YET); homologation takes them now.
+
         An NFS-e line takes `nbs`, the service's NBS code; the API
         requires it on a line that carries `ibs_cbs`. It also takes
         `municipal_service_code` (cTribMun, three digits), `internal_code`
@@ -645,6 +675,11 @@ class Invoice(_Client):
             transport=transport,
             payments=payments,
             change=change,
+            supply_place_indicator=supply_place_indicator,
+            advance_payment_keys=advance_payment_keys,
+            issuer_ibs_cbs_regime=issuer_ibs_cbs_regime,
+            issuer_suframa_registration=issuer_suframa_registration,
+            payment_links=payment_links,
             recipient_municipal_registration=recipient_municipal_registration,
             foreign_id_missing_reason=foreign_id_missing_reason,
             nfse=nfse,
@@ -782,6 +817,11 @@ class Invoice(_Client):
         transport: Transport | None = None,
         payments: list[Payment] | None = None,
         change: Decimal | None = None,
+        supply_place_indicator: str | None = None,
+        advance_payment_keys: list[str] | None = None,
+        issuer_ibs_cbs_regime: str | None = None,
+        issuer_suframa_registration: str | None = None,
+        payment_links: list[PaymentLink] | None = None,
         recipient_municipal_registration: str | None = None,
         foreign_id_missing_reason: int | None = None,
         nfse: NfseDetails | None = None,
@@ -826,6 +866,11 @@ class Invoice(_Client):
             transport=transport,
             payments=payments,
             change=change,
+            supply_place_indicator=supply_place_indicator,
+            advance_payment_keys=advance_payment_keys,
+            issuer_ibs_cbs_regime=issuer_ibs_cbs_regime,
+            issuer_suframa_registration=issuer_suframa_registration,
+            payment_links=payment_links,
             recipient_municipal_registration=recipient_municipal_registration,
             foreign_id_missing_reason=foreign_id_missing_reason,
             nfse=nfse,
