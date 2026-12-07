@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -15,6 +16,12 @@ PRESENCES = ("0", "1", "2", "3", "4", "5", "9")
 FREIGHT_MODES = ("0", "1", "2", "3", "4", "9")
 PAYMENT_METHOD_PATTERN = re.compile(r"\d{2}")
 PAYMENTS_MAX = 100
+ADVANCE_PAYMENT_KEYS_MAX = 99
+PAYMENT_LINKS_MAX = 99
+IBS_CBS_REGIMES = ("1", "2", "3", "4")
+SUPPLY_PLACE_PATTERN = re.compile(r"[0-9]{6}")
+ACCESS_KEY_PATTERN = re.compile(r"[0-9]{44}")
+SUFRAMA_PATTERN = re.compile(r"[0-9]{8,9}")
 
 
 def _money(value: Decimal) -> str:
@@ -111,6 +118,28 @@ class Payment(BaseModel):
         return data
 
 
+class PaymentLink(BaseModel):
+    """One `gPgtoVinc/gPgto`: a payment transaction the note is tied to."""
+
+    transaction_id: str = Field(
+        min_length=2,
+        max_length=35,
+        description="idTransacao, as the payment provider gave it.",
+    )
+    method: str = Field(pattern=r"^[0-9]{2}$", description="tpMeioPgto.")
+    receiver_tax_id: str = Field(
+        min_length=14,
+        description="CNPJReceb, numeric or alphanumeric.",
+    )
+    psp_tax_id_root: str = Field(
+        pattern=r"^[0-9A-Z]{8}$",
+        description="CNPJBasePSP, the first 8 characters of the PSP's CNPJ.",
+    )
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
 class SaleTerms(BaseModel):
     """The sale terms an invoice was issued with, as the detail returns them.
 
@@ -123,6 +152,11 @@ class SaleTerms(BaseModel):
     transport: Transport | None = None
     payments: list[Payment] | None = None
     change: Decimal | None = None
+    supply_place_indicator: str | None = None
+    advance_payment_keys: list[str] | None = None
+    issuer_ibs_cbs_regime: str | None = None
+    issuer_suframa_registration: str | None = None
+    payment_links: list[PaymentLink] | None = None
 
     @classmethod
     def from_invoice(cls, invoice: dict[str, Any]) -> SaleTerms:
@@ -143,6 +177,53 @@ def _check_change(change: Decimal) -> Decimal:
     return change
 
 
+def _check_supply_place(value: str) -> str:
+    if not SUPPLY_PLACE_PATTERN.fullmatch(value):
+        raise ValueError("supply_place_indicator must be 6 digits")
+
+    return value
+
+
+def _check_advance_payment_keys(keys: Sequence[str]) -> list[str]:
+    if isinstance(keys, str) or not all(isinstance(key, str) for key in keys):
+        raise ValueError("advance_payment_keys must be a list of access keys")
+
+    if not 1 <= len(keys) <= ADVANCE_PAYMENT_KEYS_MAX:
+        raise ValueError(
+            f"advance_payment_keys takes 1 to {ADVANCE_PAYMENT_KEYS_MAX} keys"
+        )
+
+    for key in keys:
+        if not ACCESS_KEY_PATTERN.fullmatch(key):
+            raise ValueError(f"advance_payment_keys entry {key!r} is not 44 digits")
+
+    return list(keys)
+
+
+def _check_regime(value: str) -> str:
+    if value not in IBS_CBS_REGIMES:
+        raise ValueError(
+            f"issuer_ibs_cbs_regime {value!r} must be one of "
+            f"{', '.join(IBS_CBS_REGIMES)}"
+        )
+
+    return value
+
+
+def _check_suframa(value: str) -> str:
+    if not SUFRAMA_PATTERN.fullmatch(value):
+        raise ValueError("issuer_suframa_registration must be 8 or 9 digits")
+
+    return value
+
+
+def _check_payment_links(links: list[PaymentLink]) -> list[dict[str, Any]]:
+    if not 1 <= len(links) <= PAYMENT_LINKS_MAX:
+        raise ValueError(f"payment_links takes 1 to {PAYMENT_LINKS_MAX} entries")
+
+    return [link.to_dict() for link in links]
+
+
 def terms_payload(
     *,
     presence: str | None,
@@ -150,6 +231,11 @@ def terms_payload(
     transport: Transport | None,
     payments: list[Payment] | None,
     change: Decimal | None,
+    supply_place_indicator: str | None = None,
+    advance_payment_keys: list[str] | None = None,
+    issuer_ibs_cbs_regime: str | None = None,
+    issuer_suframa_registration: str | None = None,
+    payment_links: list[PaymentLink] | None = None,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {}
     if presence is not None:
@@ -164,4 +250,22 @@ def terms_payload(
         body["payments"] = [payment.to_dict() for payment in payments]
     if change is not None:
         body["change"] = _money(_check_change(Decimal(change)))
+
+    if supply_place_indicator is not None:
+        body["supply_place_indicator"] = _check_supply_place(supply_place_indicator)
+
+    if advance_payment_keys is not None:
+        body["advance_payment_keys"] = _check_advance_payment_keys(advance_payment_keys)
+
+    if issuer_ibs_cbs_regime is not None:
+        body["issuer_ibs_cbs_regime"] = _check_regime(issuer_ibs_cbs_regime)
+
+    if issuer_suframa_registration is not None:
+        body["issuer_suframa_registration"] = _check_suframa(
+            issuer_suframa_registration
+        )
+
+    if payment_links is not None:
+        body["payment_links"] = _check_payment_links(payment_links)
+
     return body
