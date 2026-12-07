@@ -37,7 +37,14 @@ from stackin.br.nfse import (
     ServiceAddress,
     Substitution,
 )
-from stackin.br.product import Fuel, IbsCbs, PresumedCredit, Product
+from stackin.br.product import (
+    Fuel,
+    IbsCbs,
+    IbsCbsSimplesNational,
+    PresumedCredit,
+    Product,
+    ReferencedDocument,
+)
 from stackin.br.terms import (
     Intermediary,
     Payment,
@@ -132,6 +139,8 @@ __all__ = [
     "Fuel",
     "Export",
     "IbsCbs",
+    "IbsCbsSimplesNational",
+    "ReferencedDocument",
     "PresumedCredit",
     "Tax",
     "Icms00",
