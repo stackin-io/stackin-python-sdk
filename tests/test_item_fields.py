@@ -51,6 +51,18 @@ class TestSerialization(unittest.TestCase):
 
         self.assertEqual(body["br"]["referenced_document"], {"access_key": KEY})
 
+    def test_an_alphanumeric_key_is_accepted(self):
+        key = "351234" + "12ABC34501DE" + "5" * 26
+
+        br = item(referenced_document=ReferencedDocument(access_key=key)).to_dict()[
+            "product"
+        ]["br"]
+
+        self.assertEqual(br["referenced_document"], {"access_key": key})
+
+        with self.assertRaises(ValidationError):
+            ReferencedDocument(access_key="351234" + "12abc34501de" + "5" * 26)
+
     def test_each_field_alone_sends_only_itself(self):
         values = {
             "simples_activity": "90",

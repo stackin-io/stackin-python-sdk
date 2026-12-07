@@ -144,7 +144,10 @@ class IbsCbs(BaseModel):
 class ReferencedDocument(BaseModel):
     """The NF-e `det/DFeReferenciado`: an item of another document."""
 
-    access_key: str = Field(pattern=r"^\d{44}$", description="chaveAcesso, any model.")
+    access_key: str = Field(
+        pattern=r"^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$",
+        description="chaveAcesso, any model.",
+    )
     item_number: int | None = Field(
         default=None, ge=1, le=990, description="nItem, the line referred to."
     )

@@ -7,6 +7,7 @@ from stackin.br import PaymentLink, SaleTerms
 from tests.test_issue_options import BRAZIL, nfe_item
 
 KEY = "35261112345678000195550010000000011000000014"
+ALNUM_KEY = "351234" + "12ABC34501DE" + "5" * 26
 KEY_2 = "35261112345678000195550010000000021000000019"
 CNPJ = "11222333000181"
 
@@ -131,6 +132,13 @@ class TestRefusals(OrderCase):
         self.refused(advance_payment_keys=[])
         self.refused(advance_payment_keys=[KEY[:-1]])
         self.refused(advance_payment_keys=[KEY] * 100)
+
+    def test_an_alphanumeric_key_is_accepted(self):
+        body = self.call("issue", advance_payment_keys=[ALNUM_KEY])
+
+        self.assertEqual(body["advance_payment_keys"], [ALNUM_KEY])
+        self.refused(advance_payment_keys=["351234" + "12abc34501de" + "5" * 26])
+        self.refused(advance_payment_keys=["35123A" + "12ABC34501DE" + "5" * 26])
 
     def test_the_regime_is_one_to_four(self):
         for value in ("0", "5", 1):

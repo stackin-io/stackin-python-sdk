@@ -20,7 +20,7 @@ ADVANCE_PAYMENT_KEYS_MAX = 99
 PAYMENT_LINKS_MAX = 99
 IBS_CBS_REGIMES = ("1", "2", "3", "4")
 SUPPLY_PLACE_PATTERN = re.compile(r"[0-9]{6}")
-ACCESS_KEY_PATTERN = re.compile(r"[0-9]{44}")
+ACCESS_KEY_PATTERN = re.compile(r"[0-9]{6}[0-9A-Z]{12}[0-9]{26}")
 SUFRAMA_PATTERN = re.compile(r"[0-9]{8,9}")
 
 
@@ -195,7 +195,9 @@ def _check_advance_payment_keys(keys: Sequence[str]) -> list[str]:
 
     for key in keys:
         if not ACCESS_KEY_PATTERN.fullmatch(key):
-            raise ValueError(f"advance_payment_keys entry {key!r} is not 44 digits")
+            raise ValueError(
+                f"advance_payment_keys entry {key!r} is not a 44-character access key"
+            )
 
     return list(keys)
 
