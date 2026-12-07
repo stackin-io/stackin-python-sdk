@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.34.0 — 2026-12-07
+
+### Features
+- optional NF-e and NFS-e fields of stackin-api#1240 (#84)
+
 ## v0.33.0 — 2026-12-03
 
 ### Features
