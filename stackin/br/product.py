@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from stackin.br.nfse import (
     NFSE_KEY_PATTERN,
+    Condominium,
     IbsCbsDeferral,
     IbsCbsGovernment,
     IbsCbsRecipient,
@@ -120,6 +121,13 @@ class IbsCbs(BaseModel):
     )
     presumed_credit: str | None = Field(
         default=None, pattern=r"^\d{2}$", description="cCredPres, NFS-e only."
+    )
+    condominium: Condominium | None = Field(
+        default=None,
+        description=(
+            "condominios, NFS-e only, for cTribNac 99.05. Homologation "
+            "layout (NT 009) only: production refuses it."
+        ),
     )
     simples_national: IbsCbsSimplesNational | None = Field(
         default=None,

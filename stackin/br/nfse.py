@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 PERCENT_MAX = Decimal("100")
 SIMPLES_PERCENT_MAX = Decimal("99.99")
@@ -387,6 +387,24 @@ class Deductions(_Model):
     documents: list[DeductionDocument] | None = Field(
         default=None, min_length=1, max_length=1000
     )
+    foreign_trade_adjustment: Decimal | None = Field(
+        default=None,
+        ge=-AMOUNT_MAX,
+        le=AMOUNT_MAX,
+        decimal_places=2,
+        description=(
+            "vAjusteBCIBSCBSComExt in BRL, positive or negative, never "
+            "zero. Homologation layout (NT 009) only."
+        ),
+    )
+
+    @field_validator("foreign_trade_adjustment")
+    @classmethod
+    def _not_zero(cls, value: Decimal | None) -> Decimal | None:
+        if value == 0:
+            raise ValueError("foreign_trade_adjustment is never zero")
+
+        return value
 
 
 class Substitution(_Model):
@@ -455,6 +473,33 @@ class ForeignTrade(_Model):
         default=None, min_length=1, max_length=12, description="nRE."
     )
     share_with_mdic: bool | None = Field(default=None, description="mdic.")
+    invoice_number: str | None = Field(
+        default=None,
+        pattern=r"^[0-9]{1,20}$",
+        description="nFatura. Homologation layout (NT 009) only.",
+    )
+    invoice_amount: Decimal | None = Field(
+        default=None,
+        ge=0,
+        le=AMOUNT_MAX,
+        decimal_places=2,
+        description="vFatura. Homologation layout (NT 009) only.",
+    )
+    import_duimp: str | None = Field(
+        default=None,
+        pattern=r"^[0-9A-Z]{15}$",
+        description="nDUIMP. Homologation layout (NT 009) only.",
+    )
+    export_due: str | None = Field(
+        default=None,
+        pattern=r"^[0-9A-Z]{14}$",
+        description="nDUE. Homologation layout (NT 009) only.",
+    )
+    exchange_contract: str | None = Field(
+        default=None,
+        pattern=r"^[0-9]{1,20}$",
+        description="nContCambio. Homologation layout (NT 009) only.",
+    )
 
 
 class NfseDetails(_Model):
@@ -594,3 +639,52 @@ class IbsCbsDeferral(_Model):
     state_percent: float = Field(ge=0, le=100)
     city_percent: float = Field(ge=0, le=100)
     cbs_percent: float = Field(ge=0, le=100)
+
+
+CondominiumMoney = Annotated[Decimal, Field(ge=0, le=AMOUNT_MAX, decimal_places=2)]
+CondominiumText = Annotated[str, Field(min_length=1, max_length=150)]
+
+
+class CondominiumChargeDetail(_Model):
+    """`gDetCobranca`: one part of a condominium charge."""
+
+    type: str = Field(pattern=r"^[0-9]{3}$", description="tpDetCobranca.")
+    description: CondominiumText | None = Field(
+        default=None, description="xTpDetCobranca, for type 999."
+    )
+    amount: CondominiumMoney = Field(description="vDetCobranca.")
+
+
+class CondominiumCharge(_Model):
+    """`gCobranca`: one condominium charge."""
+
+    type: Literal["01", "02", "03", "04", "05", "99"] = Field(description="tpCobranca.")
+    description: CondominiumText | None = Field(
+        default=None, description="xTpCobranca, for type 99."
+    )
+    amount: CondominiumMoney = Field(description="vCobranca.")
+    details: list[CondominiumChargeDetail] | None = Field(
+        default=None, min_length=1, max_length=20, description="gDetCobranca."
+    )
+
+
+class CondominiumDiscount(_Model):
+    """`gDesconto`: a discount on the condominium charges."""
+
+    type: Literal["1", "2"] = Field(
+        description="tpDesconto: 1 unconditional, 2 conditional."
+    )
+    amount: CondominiumMoney = Field(description="vDesconto.")
+    description: CondominiumText = Field(description="xTpDesconto.")
+
+
+class Condominium(_Model):
+    """The `IBSCBS/condominios` group of an NFS-e line (NT 009)."""
+
+    original_due_date: date = Field(description="dVencOrig.")
+    charges: list[CondominiumCharge] = Field(
+        min_length=1, max_length=20, description="gCobranca."
+    )
+    discounts: list[CondominiumDiscount] | None = Field(
+        default=None, min_length=1, max_length=10, description="gDesconto."
+    )

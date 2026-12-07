@@ -3,6 +3,10 @@
 from stackin.br.export import Export
 from stackin.br.nfse import (
     ApproximateTaxes,
+    Condominium,
+    CondominiumCharge,
+    CondominiumChargeDetail,
+    CondominiumDiscount,
     Construction,
     DeductionDocument,
     DeductionSupplier,
@@ -95,6 +99,10 @@ from stackin.br.tax import (
 
 __all__ = [
     "ApproximateTaxes",
+    "Condominium",
+    "CondominiumCharge",
+    "CondominiumChargeDetail",
+    "CondominiumDiscount",
     "Construction",
     "DeductionDocument",
     "DeductionSupplier",
