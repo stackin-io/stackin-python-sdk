@@ -4,7 +4,7 @@ version = "0.34.0"
 authors = [
   { name = "Fernando Celmer", email = "email@fernandocelmer.com" },
 ]
-description = "Python SDK for issuing, consulting and cancelling electronic invoices."
+description = "Python SDK for issuing, consulting and cancelling Brazilian NF-e and NFS-e (nota fiscal eletrônica) with IBS/CBS support. No certificates, XML or SOAP."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -18,6 +18,15 @@ keywords = [
   "brazil",
   "sefaz",
   "e-invoicing",
+  "nf-e",
+  "nfs-e",
+  "sdk",
+  "api-client",
+  "stackin",
+  "ibs",
+  "cbs",
+  "reforma-tributaria",
+  "emissao-nfe",
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -46,7 +55,7 @@ Changelog = "https://github.com/stackin-io/stackin-python-sdk/releases"
 [tool.poetry]
 name = "stackin-python-sdk"
 version = "0.34.0"
-description = "Python SDK for issuing, consulting and cancelling electronic invoices."
+description = "Python SDK for issuing, consulting and cancelling Brazilian NF-e and NFS-e (nota fiscal eletrônica) with IBS/CBS support. No certificates, XML or SOAP."
 authors = ["Fernando Celmer <email@fernandocelmer.com>"]
 readme = "README.md"
 license = "MIT"
