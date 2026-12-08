@@ -113,7 +113,7 @@ def _validate_nfe_address(address: Address | None) -> None:
         )
 
 
-# What the API converts before its own latin1 check (stackin-api#228):
+# What the API converts before its own latin1 check:
 # typographic quotes, dashes, ellipsis, bullet, euro and trademark.
 # Those are not refused here; the SDK does not translate them either.
 _API_CONVERTED = frozenset(
