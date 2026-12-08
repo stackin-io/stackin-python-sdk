@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.34.1 — 2026-12-08
+
+### Docs
+- improve search discoverability of the python SDK (#89)
+
+### Chores
+- remove internal references (#87)
+
 ## v0.34.0 — 2026-12-07
 
 ### Features
