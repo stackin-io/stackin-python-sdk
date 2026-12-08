@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/stackin-io/stackin-python-sdk/master/docs/assets/stackin.png" width="120" />
+<img alt="stackin Python SDK for NF-e and NFS-e" src="https://raw.githubusercontent.com/stackin-io/stackin-python-sdk/master/docs/assets/stackin.png" width="120" />
 
 **Integrate once. Issue everywhere.**
 
@@ -8,15 +8,17 @@
 [![PyPI](https://img.shields.io/pypi/v/stackin-python-sdk?style=flat-square)](https://pypi.org/project/stackin-python-sdk/)
 [![License](https://img.shields.io/badge/license-MIT-informational?style=flat-square)](https://github.com/stackin-io/stackin-python-sdk)
 
-[API Reference](https://docs.stackin.io) · [Python SDK guide](https://docs.stackin.io/blog/python-sdk)
+[stackin API reference for NF-e and NFS-e](https://docs.stackin.io) · [Python SDK guide for NF-e and NFS-e](https://docs.stackin.io/blog/python-sdk)
 
 </div>
 
 ---
 
-# stackin
+# stackin — Python SDK for NF-e and NFS-e (nota fiscal eletrônica)
 
-Python SDK for fiscal document issuance — a handful of business fields, nothing about certificates, XML, XSD, signing or SOAP. The API resolves all of that from the issuer's own configuration, identified by `api_key`.
+Official Python SDK for the stackin API: issue, consult, cancel, correct and reissue Brazilian electronic invoices — NF-e (nota fiscal eletrônica, authorized by the SEFAZ) and NFS-e (nota fiscal de serviço eletrônica) — with IBS/CBS tax reform fields and simulation. A handful of business fields, nothing about certificates, XML, XSD, signing or SOAP. The API resolves all of that from the issuer's own configuration, identified by `api_key`.
+
+> **Em português:** SDK Python para emitir NF-e e NFS-e com uma única chave de API, sem lidar com certificado digital, XML, assinatura ou SOAP. Emita, consulte, cancele e corrija notas fiscais eletrônicas, e use os campos e a simulação de IBS e CBS da reforma tributária. Instalação: `pip install stackin-python-sdk`.
 
 **One class, `Invoice`** — `issue()`/`consult()`/`cancel()`/`reissue()`/`correct()`/`invalidate()`/`pdf()`/`history()`/`submissions()`/`received()`/`sync_received()`/`manifest()`/`usage()`, nothing else to instantiate. Each line item is a `Product` (`stackin.br`) — `description` plus either `unit_price` or `amount` are universal, everything else (`ncm`/`cfop`/`cest`/tax groups...) is Brazil-specific and only required for NFE; NFSE ignores it.
 
