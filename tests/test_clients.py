@@ -196,6 +196,22 @@ class DeactivateTest(unittest.TestCase):
         self.assertIsNone(kwargs["json"])
         self.assertIsNone(result)
 
+    def test_erase_deletes_for_good(self):
+        (args, kwargs), result = _sent(
+            lambda c: c.erase(CLIENT_ID), _clients(), status=204
+        )
+
+        self.assertEqual(args[:2], ("DELETE", f"{BASE}/clients/{CLIENT_ID}"))
+        self.assertEqual(kwargs["params"], {"permanent": "true"})
+        self.assertIsNone(result)
+
+    def test_deactivate_sends_no_permanent_flag(self):
+        (_, kwargs), _ = _sent(
+            lambda c: c.deactivate(CLIENT_ID), _clients(), status=204
+        )
+
+        self.assertIsNone(kwargs["params"])
+
     def test_reactivate_patches_is_active(self):
         (args, kwargs), result = _sent(
             lambda c: c.reactivate(CLIENT_ID),
@@ -216,6 +232,7 @@ class CompanyTest(unittest.TestCase):
             lambda c: c.create(name="ACME", tax_id="11222333000181"),
             lambda c: c.update(CLIENT_ID, name="ACME"),
             lambda c: c.deactivate(CLIENT_ID),
+            lambda c: c.erase(CLIENT_ID),
             lambda c: c.reactivate(CLIENT_ID),
         ]
         for call in calls:

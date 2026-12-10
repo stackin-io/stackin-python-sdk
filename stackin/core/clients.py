@@ -179,6 +179,20 @@ class Clients(_Client):
         """
         self._send("DELETE", f"/clients/{_segment(client_id)}", company=company)
 
+    def erase(self, client_id: str, *, company: str | None = None) -> None:
+        """Deletes a client for good, active or not; it cannot be brought back.
+
+        For an erasure request: the client's name, tax id, contacts,
+        address and notes go. Documents already issued keep their own
+        copy of the recipient.
+        """
+        self._send(
+            "DELETE",
+            f"/clients/{_segment(client_id)}",
+            params={"permanent": "true"},
+            company=company,
+        )
+
     def reactivate(self, client_id: str, *, company: str | None = None) -> dict:
         """Brings a deactivated client back; returns it."""
         return self.update(client_id, is_active=True, company=company)
