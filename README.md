@@ -935,6 +935,7 @@ except ClientAlreadyExistsError as error:
 clients.update(acme["id"], phone="+5511999999999", notes=None)  # None clears
 clients.deactivate(acme["id"])                      # kept, hidden from list()
 clients.reactivate(acme["id"])
+clients.erase(acme["id"])                           # gone for good (erasure request)
 
 Invoice(api_key="...").issue(
     document_type=DocumentType.NFSE,
