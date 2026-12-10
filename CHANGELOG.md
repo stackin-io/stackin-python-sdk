@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.34.2 — 2026-12-10
+
+### Bug Fixes
+- **deps:** set minimum versions for requests and pydantic (CVE-2026-25645) (#92)
+
 ## v0.34.1 — 2026-12-08
 
 ### Docs

@@ -1,6 +1,6 @@
 [project]
 name = "stackin-python-sdk"
-version = "0.34.1"
+version = "0.34.2"
 authors = [
   { name = "Fernando Celmer", email = "email@fernandocelmer.com" },
 ]
@@ -54,7 +54,7 @@ Changelog = "https://github.com/stackin-io/stackin-python-sdk/releases"
 
 [tool.poetry]
 name = "stackin-python-sdk"
-version = "0.34.1"
+version = "0.34.2"
 description = "Python SDK for issuing, consulting and cancelling Brazilian NF-e and NFS-e (nota fiscal eletrônica) with IBS/CBS support. No certificates, XML or SOAP."
 authors = ["Fernando Celmer <email@fernandocelmer.com>"]
 readme = "README.md"
