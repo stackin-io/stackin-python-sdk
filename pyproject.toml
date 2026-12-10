@@ -41,8 +41,8 @@ classifiers = [
   "Natural Language :: Portuguese (Brazilian)",
 ]
 dependencies = [
-  "requests",
-  "pydantic",
+  "requests>=2.33.0,<3",
+  "pydantic>=2.11.7,<3",
 ]
 
 [project.urls]
@@ -64,7 +64,7 @@ packages = [{ include = "stackin" }]
 
 [tool.poetry.dependencies]
 python = ">=3.10.0"
-requests = "^2.32.4"
+requests = "^2.33.0"
 pydantic = "^2.11.7"
 
 [tool.poetry.group.dev.dependencies]
