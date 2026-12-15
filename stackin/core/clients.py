@@ -182,3 +182,17 @@ class Clients(_Client):
     def reactivate(self, client_id: str, *, company: str | None = None) -> dict:
         """Brings a deactivated client back; returns it."""
         return self.update(client_id, is_active=True, company=company)
+
+    def erase(self, client_id: str, *, company: str | None = None) -> None:
+        """Deletes a saved client for good, active or not.
+
+        Unlike deactivate(), nothing is kept and reactivate() cannot bring
+        it back. Invoices already issued keep their own copy of the
+        recipient.
+        """
+        self._send(
+            "DELETE",
+            f"/clients/{_segment(client_id)}",
+            params={"permanent": "true"},
+            company=company,
+        )
