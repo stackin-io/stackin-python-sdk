@@ -208,6 +208,29 @@ class DeactivateTest(unittest.TestCase):
         self.assertEqual(result, {"id": CLIENT_ID, "is_active": True})
 
 
+class EraseTest(unittest.TestCase):
+    def test_it_deletes_permanently_and_returns_nothing(self):
+        (args, kwargs), result = _sent(
+            lambda c: c.erase(CLIENT_ID), _clients(), status=204
+        )
+
+        self.assertEqual(args[:2], ("DELETE", f"{BASE}/clients/{CLIENT_ID}"))
+        self.assertEqual(kwargs["params"], {"permanent": "true"})
+        self.assertIsNone(kwargs["json"])
+        self.assertIsNone(result)
+
+    def test_deactivate_is_not_permanent(self):
+        (_, kwargs), _ = _sent(
+            lambda c: c.deactivate(CLIENT_ID), _clients(), status=204
+        )
+
+        self.assertIsNone(kwargs["params"])
+
+    def test_the_id_is_one_path_segment(self):
+        with self.assertRaises(ValueError):
+            _clients().erase("..")
+
+
 class CompanyTest(unittest.TestCase):
     def test_the_clients_company_goes_on_every_call(self):
         calls = [
@@ -217,6 +240,7 @@ class CompanyTest(unittest.TestCase):
             lambda c: c.update(CLIENT_ID, name="ACME"),
             lambda c: c.deactivate(CLIENT_ID),
             lambda c: c.reactivate(CLIENT_ID),
+            lambda c: c.erase(CLIENT_ID),
         ]
         for call in calls:
             (_, kwargs), _ = _sent(call, _clients(company="11222333000181"))

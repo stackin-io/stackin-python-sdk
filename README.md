@@ -935,6 +935,7 @@ except ClientAlreadyExistsError as error:
 clients.update(acme["id"], phone="+5511999999999", notes=None)  # None clears
 clients.deactivate(acme["id"])                      # kept, hidden from list()
 clients.reactivate(acme["id"])
+clients.erase(acme["id"])                           # deleted for good
 
 Invoice(api_key="...").issue(
     document_type=DocumentType.NFSE,
@@ -947,6 +948,9 @@ Invoice(api_key="...").issue(
   `foreign_id`), `source` (`manual`, `issued`, `issuance`) and `is_active` (the API
   lists active clients when it is left out), and pages with `limit`/`offset`.
   `sort_by` takes `name`, `last_used_at`, `created_at` or `uses_count`.
+- `deactivate()` keeps the client and `reactivate()` brings it back. `erase()` deletes
+  it for good, active or not: it cannot be reactivated. Invoices already issued keep
+  their own copy of the recipient.
 - `update()` sends only the fields passed; `address` replaces the whole address. The
   API checks the client as a whole, so clearing a Brazilian client's `tax_id` is
   refused like a create without one.
