@@ -17,10 +17,15 @@ name = "prod"
 kind = "library"
 criticality = "high"
 
+[[scopes]]
+name = "test"
+kind = "library"
+criticality = "test"
+
 [[deploy.targets]]
 name = "pypi"
 kind = "pypi"
 run_by = "github_actions"
 workflow = "python-publish-pypi.yml"
-stages = ["prod"]
+stages = ["test", "prod"]
 package = "stackin-python-sdk"
