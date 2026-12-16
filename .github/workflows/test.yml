@@ -2,7 +2,7 @@ name: 🧪 Tests
 
 on:
   pull_request:
-    branches: ["main", "master", "pypi"]
+    branches: ["main", "master"]
   workflow_dispatch:
   workflow_call:
 
