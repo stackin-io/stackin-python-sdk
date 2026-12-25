@@ -1,10 +1,10 @@
-"""Company.nfse_profile, document_counters and connected_apps."""
+"""Company.nfse_profile, the document counters and connected_apps."""
 
 import unittest
 from datetime import date, datetime
 from unittest.mock import patch
 
-from stackin import APIError, Company
+from stackin import APIError, Company, DocumentType
 from tests.test_reference import FakeResponse
 
 BASE = "https://sdk.test/api/v1"
@@ -26,6 +26,7 @@ class ReadsTest(unittest.TestCase):
         calls = {
             "nfse_profile": lambda c: c.nfse_profile(),
             "document_counters": lambda c: c.document_counters(),
+            "set_document_counter": lambda c: c.set_document_counter("nfe", 5),
             "connected_apps": lambda c: c.connected_apps(),
         }
         for name, call in calls.items():
@@ -43,6 +44,7 @@ class ReadsTest(unittest.TestCase):
         calls = (
             lambda c: c.nfse_profile(company="acme"),
             lambda c: c.document_counters(company="acme"),
+            lambda c: c.set_document_counter("nfe", 5, company="acme"),
             lambda c: c.connected_apps(company="acme"),
         )
         for call in calls:
@@ -105,6 +107,50 @@ class DocumentCountersTest(unittest.TestCase):
         self.assertEqual(args[:2], ("GET", f"{BASE}/company/document-counters"))
         self.assertIsNone(kwargs["json"])
         self.assertEqual(result, rows)
+
+
+class SetDocumentCounterTest(unittest.TestCase):
+    def test_verb_path_body_and_parsed_row(self):
+        row = {"document_type": "nfe", "series": "2", "next_number": 1501}
+        (args, kwargs), result = _sent(
+            lambda c: c.set_document_counter(DocumentType.NFE, 1501, series="2"), row
+        )
+
+        self.assertEqual(args[:2], ("PUT", f"{BASE}/company/document-counters"))
+        self.assertEqual(kwargs["json"], row)
+        self.assertEqual(result, row)
+
+    def test_text_type_and_default_series(self):
+        (_, kwargs), _ = _sent(lambda c: c.set_document_counter("nfse", 1))
+
+        self.assertEqual(
+            kwargs["json"],
+            {"document_type": "nfse", "series": "1", "next_number": 1},
+        )
+
+    def test_the_highest_number_passes(self):
+        (_, kwargs), _ = _sent(lambda c: c.set_document_counter("nfe", 999_999_999))
+
+        self.assertEqual(kwargs["json"]["next_number"], 999_999_999)
+
+    def test_refusals_before_the_call(self):
+        cases = {
+            "document_type": lambda c: c.set_document_counter("nfce", 5),
+            "zero": lambda c: c.set_document_counter("nfe", 0),
+            "too high": lambda c: c.set_document_counter("nfe", 1_000_000_000),
+            "text number": lambda c: c.set_document_counter("nfe", "5"),
+            "bool number": lambda c: c.set_document_counter("nfe", True),
+            "empty series": lambda c: c.set_document_counter("nfe", 5, series=""),
+            "long series": lambda c: c.set_document_counter("nfe", 5, series="1234"),
+        }
+        for name, call in cases.items():
+            with (
+                self.subTest(name),
+                patch("stackin.core.client.requests.request") as request,
+                self.assertRaises(ValueError),
+            ):
+                call(_company())
+            request.assert_not_called()
 
 
 class ConnectedAppsTest(unittest.TestCase):

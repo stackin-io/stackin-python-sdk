@@ -521,6 +521,20 @@ company.connected_apps()                        # apps authorized on the company
 `nfse_profile()` also takes `competence_date`; both default to the company's own.
 `company.update()` keeps writing the address and fiscal fields.
 
+When the numbers were already used elsewhere, the owner sets the next one:
+
+```python
+from stackin import DocumentType
+
+company.set_document_counter(DocumentType.NFE, 1501, series="1")   # PUT /company/document-counters
+# {"document_type": "nfe", "series": "1", "next_number": 1501}
+```
+
+`next_number` (1 to 999999999) replaces the current one, higher or lower, and is not
+checked against the authority. `series` (1 to 3 characters) defaults to `"1"`. The counter
+is shared by homologation and production. Anyone but the company owner is an `APIError`
+403, and an OAuth credential needs `company:write`.
+
 ## Integrations (read only)
 
 ```python
@@ -729,6 +743,23 @@ codes, or a `simples_apuracao_ibs_cbs` other than 1 (IBS/CBS in the DAS) or 3
 an `APIError` 403. `block_activity_mismatch=True` (also the owner's alone) makes the
 API refuse an issuance with `MEI_ACTIVITY_NOT_ALLOWED` or `ACTIVITY_NOT_REGISTERED` as
 a 422 instead of a warning; `False` turns it back off, and only a `bool` is accepted.
+
+Two more settings are the owner's alone:
+
+```python
+company.update(
+    received_sync_enabled=False,                            # stop reading received NF-e
+    fiscal_fields={"nfse_recipient_cpf_address": "0"},      # leave a CPF recipient's address out of the NFS-e
+)
+```
+
+`received_sync_enabled=False` stops every read of received NF-e: nothing new is stored or
+billed, and the notes already received stay listed. `True` resumes from where it stopped.
+`nfse_recipient_cpf_address` is `"1"` to send the address of a recipient identified by CPF
+(the default), `"0"` to leave it out and `""` to clear the setting; it is still sent when the
+recipient withholds the ISS or the IBS/CBS group places the supply at the recipient's address.
+`readiness()` answers both as stored: `received_sync_enabled` and `fiscal_fields`.
+
 An OAuth credential needs `company:write`
 (`InsufficientPermissionError` without it); an IBGE check that cannot run right
 now is a 503 with nothing written — retry.
