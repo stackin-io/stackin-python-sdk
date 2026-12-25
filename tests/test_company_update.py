@@ -127,6 +127,11 @@ class UpdateTest(unittest.TestCase):
             "simples_apuracao_ibs_cbs": {
                 "fiscal_fields": {"simples_apuracao_ibs_cbs": "2"}
             },
+            "nfse_recipient_cpf_address": {
+                "fiscal_fields": {"nfse_recipient_cpf_address": "2"}
+            },
+            "received_sync_enabled text": {"received_sync_enabled": "true"},
+            "received_sync_enabled int": {"received_sync_enabled": 0},
         }
         for message, kwargs in cases.items():
             with self.subTest(message):
@@ -148,6 +153,29 @@ class UpdateTest(unittest.TestCase):
                     kwargs["json"],
                     {"fiscal_fields": {"simples_apuracao_ibs_cbs": value}},
                 )
+
+    def test_nfse_recipient_cpf_address_is_sent(self):
+        for value in ("1", "0", ""):
+            with self.subTest(value=value):
+                (_, kwargs), _ = _sent(
+                    lambda c, v=value: c.update(
+                        fiscal_fields={"nfse_recipient_cpf_address": v}
+                    )
+                )
+
+                self.assertEqual(
+                    kwargs["json"],
+                    {"fiscal_fields": {"nfse_recipient_cpf_address": value}},
+                )
+
+    def test_received_sync_enabled_is_sent(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                (_, kwargs), _ = _sent(
+                    lambda c, v=value: c.update(received_sync_enabled=v)
+                )
+
+                self.assertEqual(kwargs["json"], {"received_sync_enabled": value})
 
     def test_unknown_key_names_the_allowed_ones(self):
         with self.assertRaises(ValueError) as caught:
