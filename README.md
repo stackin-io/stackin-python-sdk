@@ -937,7 +937,7 @@ result.items[0].rates_source    # "official_2026"
 result.total.ibs
 ```
 
-- `rates` (`IbsCbsRates` or a mapping of `rate_state`, `rate_city`, `rate_federal`) apply to every item; an item's own rate wins. With no rates and an `operation_date` in 2026 the official 2026 rates apply (CBS 0.9%, IBS UF 0.1%, IBS Mun 0%); outside 2026 they are required, or the API answers `APIError` 422 `IBS_CBS_RATES_REQUIRED`.
+- `rates` (`IbsCbsRates` or a mapping of `rate_state`, `rate_city`, `rate_federal`) apply to every item; an item's own rate wins. With no rates the API applies the official ones it has for the year of `operation_date` (2026: CBS 0.9%, IBS UF 0.1%, IBS Mun 0%), and `rates_source` names them. For a year it has none for, it answers `APIError` 422 `IBS_CBS_RATES_REQUIRED`.
 - Each item takes `cst`, `classification`, `amount` or `base`, and optionally its own rates and `reduction_ibs`/`reduction_cbs`.
 - `document_type` (`nfe`, `nfce` or `nfse`) only picks the model the cClassTrib is checked for. The amounts are always the NF-e's: an NFS-e's are computed by the Sefin Nacional, not by Stackin.
 - The result is an `IbsCbsCalculation`; amounts and rates are decimal strings, as the API sends them. A refused cClassTrib or CST is an `APIError` 422 whose `detail` carries the code and a `field` pointing into the request.
