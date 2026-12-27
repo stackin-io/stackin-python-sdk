@@ -1,0 +1,31 @@
+[project]
+name = "stackin-python-sdk"
+type = "library"
+language = "python"
+ci = "github"
+
+[source_host]
+kind = "github"
+repo = "stackin-io/stackin-python-sdk"
+
+[release]
+strategy = "semver"
+changelog = "conventional"
+
+[[scopes]]
+name = "prod"
+kind = "library"
+criticality = "high"
+
+[[scopes]]
+name = "test"
+kind = "library"
+criticality = "test"
+
+[[deploy.targets]]
+name = "pypi"
+kind = "pypi"
+run_by = "github_actions"
+workflow = "python-publish-pypi.yml"
+stages = ["test", "prod"]
+package = "stackin-python-sdk"
