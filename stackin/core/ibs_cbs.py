@@ -8,7 +8,6 @@ Amounts and rates arrive as decimal strings and stay strings.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -91,7 +90,7 @@ class IbsCbsCalculatedItem(BaseModel):
     indicators: IbsCbsIndicators
     has_group: bool
     rates: IbsCbsAppliedRates | None = None
-    rates_source: Literal["caller", "official_2026"] | None = None
+    rates_source: str | None = None
     reduction_ibs: str | None = None
     reduction_cbs: str | None = None
     effective_rates: IbsCbsAppliedRates | None = None

@@ -291,9 +291,9 @@ class FiscalReference(_Client):
         model the cClassTrib is checked for: the amounts are always the
         NF-e's, since an NFS-e's are computed by the Sefin Nacional.
         `rates` apply to every item, and an item's own rate wins. With
-        no rates and an `operation_date` in 2026 the official 2026
-        rates apply; outside 2026 they are required, or the API answers
-        APIError 422 IBS_CBS_RATES_REQUIRED.
+        no rates the API applies the official ones it has for the year
+        of `operation_date`, and `rates_source` names them. For a year
+        it has none for, it answers APIError 422 IBS_CBS_RATES_REQUIRED.
         """
         if document_type not in ("nfe", "nfce", "nfse"):
             raise ValueError("document_type must be nfe, nfce or nfse")

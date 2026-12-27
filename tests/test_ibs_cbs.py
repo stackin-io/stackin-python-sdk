@@ -160,6 +160,19 @@ class CalculateTest(unittest.TestCase):
         self.assertEqual(result.items[0].indicators.group, 1)
         self.assertEqual(result.total.cbs, "0.90")
 
+    def test_a_rates_source_added_later_is_read(self):
+        item = {**ANSWER["items"][0], "rates_source": "official_2027"}
+
+        _, result = _sent(
+            lambda c: c.calculate_ibs_cbs(
+                [{"cst": "000", "classification": "000001", "amount": 100}],
+                operation_date="2027-01-01",
+            ),
+            payload={**ANSWER, "items": [item]},
+        )
+
+        self.assertEqual(result.items[0].rates_source, "official_2027")
+
     def test_a_refusal_is_an_api_error(self):
         refusal = {"code": "IBS_CBS_RATES_REQUIRED", "message": "rates required"}
         with self.assertRaises(APIError) as caught:
