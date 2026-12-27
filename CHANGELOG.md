@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.35.1 — 2026-12-27
+
+### Bug Fixes
+- **ibs-cbs:** read any rates_source the API answers (#102) (#103)
+
 ## v0.35.0 — 2026-12-15
 
 ### Features
