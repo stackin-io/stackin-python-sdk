@@ -15,6 +15,7 @@ from urllib.parse import quote
 from stackin.core.client import _Client
 from stackin.core.ibs_cbs import IbsCbsCalculation, IbsCbsCalculationItem, IbsCbsRates
 from stackin.core.nbs import NbsSuggestions
+from stackin.core.oauth import OAuth
 from stackin.core.types import Environment
 
 
@@ -125,7 +126,7 @@ class FiscalReference(_Client):
         self,
         base_url: str | None = None,
         environment: Environment | str | None = None,
-        api_key: str | None = None,
+        api_key: str | OAuth | None = None,
         timeout: int = 30,
         country: str = "BR",
         company: str | None = None,

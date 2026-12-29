@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import cast
 
 from stackin.core.client import _Client
+from stackin.core.oauth import OAuth
 from stackin.core.reference import _segment
 from stackin.core.types import Environment
 
@@ -24,7 +25,7 @@ class Taxpayer(_Client):
         self,
         base_url: str | None = None,
         environment: Environment | str | None = None,
-        api_key: str | None = None,
+        api_key: str | OAuth | None = None,
         timeout: int = 30,
         country: str = "BR",
         company: str | None = None,

@@ -41,6 +41,7 @@ from .core.integrations import ORDER_STATUSES, Integrations
 from .core.items import CatalogItem, Items, ItemSaved
 from .core.me import Me
 from .core.nbs import NbsSuggestion, NbsSuggestions, ReferenceSource
+from .core.oauth import OAuth
 from .core.received import ReceivedInvoices
 from .core.reference import KINDS, FiscalReference, Kind
 from .core.taxpayer import Taxpayer
@@ -58,6 +59,7 @@ __all__ = [
     "Webhooks",
     "Me",
     "Integrations",
+    "OAuth",
     "ORDER_STATUSES",
     "ReceivedInvoices",
     "Company",

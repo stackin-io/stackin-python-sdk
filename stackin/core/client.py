@@ -23,6 +23,7 @@ from stackin.br.terms import (
 )
 from stackin.core.address import Address
 from stackin.core.exceptions import APIError, ConnectionFailedError, _api_error
+from stackin.core.oauth import OAuth
 from stackin.core.types import (
     Direction,
     DocumentType,
@@ -245,12 +246,16 @@ class _Client:
         self,
         base_url: str | None = None,
         environment: Environment | str | None = None,
-        api_key: str | None = None,
+        api_key: str | OAuth | None = None,
         timeout: int = 30,
         company: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> None:
-        """`company` is the UUID or CNPJ every request names in the
+        """`api_key` is the key or token as a string, or an `OAuth` that
+        renews its own access token and repeats a request refused with a
+        401 once.
+
+        `company` is the UUID or CNPJ every request names in the
         X-Stackin-Company header, for a credential that covers several
         companies. Left unset, no header is sent.
 
@@ -261,6 +266,8 @@ class _Client:
         resolved_url = _resolve_base_url(base_url, environment)
         self.base_url = resolved_url.rstrip("/")
         self.api_key = api_key or os.environ.get("STACKIN_API_KEY")
+        if isinstance(self.api_key, OAuth) and self.api_key.base_url is None:
+            self.api_key.base_url = self.base_url
         self.timeout = timeout
         self.company = company
         self.extra_headers = dict(headers or {})
@@ -272,7 +279,9 @@ class _Client:
         accept_language: str | None = None,
     ) -> dict:
         headers = dict(self.extra_headers)
-        if self.api_key:
+        if isinstance(self.api_key, OAuth):
+            headers["Authorization"] = f"Bearer {self.api_key.get_token()}"
+        elif self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         if idempotency_key:
             headers["Idempotency-Key"] = idempotency_key
@@ -311,6 +320,26 @@ class _Client:
             return body.get("result", body)
         return body
 
+    def _attempt(
+        self,
+        method: str,
+        url: str,
+        json: dict | None,
+        params: dict | None,
+        headers: dict,
+    ) -> requests.Response:
+        try:
+            return requests.request(
+                method,
+                url,
+                json=json,
+                params=params,
+                headers=headers,
+                timeout=self.timeout,
+            )
+        except requests.RequestException as error:
+            raise ConnectionFailedError(str(error)) from error
+
     def _send(
         self,
         method: str,
@@ -323,18 +352,14 @@ class _Client:
         accept_language: str | None = None,
     ) -> requests.Response:
         url = f"{self.base_url}/api/v1{path}"
+        headers = self._headers(idempotency_key, company, accept_language)
+        response = self._attempt(method, url, json, params, headers)
 
-        try:
-            response = requests.request(
-                method,
-                url,
-                json=json,
-                params=params,
-                headers=self._headers(idempotency_key, company, accept_language),
-                timeout=self.timeout,
-            )
-        except requests.RequestException as error:
-            raise ConnectionFailedError(str(error)) from error
+        if response.status_code == 401 and isinstance(self.api_key, OAuth):
+            stale = headers["Authorization"].removeprefix("Bearer ")
+            self.api_key.refresh(stale)
+            headers = self._headers(idempotency_key, company, accept_language)
+            response = self._attempt(method, url, json, params, headers)
 
         if not response.ok:
             try:
