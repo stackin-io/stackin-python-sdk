@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.36.0 — 2026-12-29
+
+### Features
+- **oauth:** renew OAuth2 access tokens with the refresh token (#108) (#109)
+
+### Chores
+- **platform:** restore platform.toml (#105) (#107)
+- **platform:** remove platform.toml (#105) (#106)
+
 ## v0.35.1 — 2026-12-27
 
 ### Bug Fixes
