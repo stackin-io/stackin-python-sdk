@@ -1125,6 +1125,43 @@ client.companies()
 `FiscalReference` and `Taxpayer` take `company` too and send it on every lookup;
 the API ignores it there.
 
+## OAuth2 and token renewal
+
+An integration that signs in through OAuth2 holds a refresh token. Pass an `OAuth` as the
+credential and the SDK sends the current access token on every request, renewing it before
+it expires. A plain string key behaves exactly as before.
+
+```python
+from stackin import Invoice, OAuth
+
+
+def save(access_token, refresh_token, expires_at):
+    store.write(access_token, refresh_token, expires_at)
+
+
+credential = OAuth(
+    client_id="CLIENT_ID",
+    refresh_token=store.refresh_token,
+    on_refresh=save,
+)
+client = Invoice(api_key=credential)
+client.history()
+```
+
+- `OAuth(client_id, refresh_token, *, access_token=None, expires_at=None, base_url=None,
+  on_refresh=None, lock=None, timeout=30)`; `expires_at` is a timezone-aware `datetime`.
+  `base_url` is the authorization server and defaults to the client's own host.
+- `get_token()` returns the access token, calling `POST /oauth/token` first when fewer than
+  60 seconds remain or there is none.
+- Each renewal rotates the refresh token and the old one stops working, so `on_refresh`
+  receives `(access_token, refresh_token, expires_at)` and must store the new pair.
+- A request answered with a 401 renews once and is sent once more; a second 401 raises the
+  usual `APIError`. A fixed key is never retried.
+- A refused renewal (`invalid_grant`, for instance) raises `APIError` with the API's message.
+- `lock` is anything with `acquire()` and `release()` and wraps each renewal. The default is
+  an in-process lock; pass a lock your processes share to serialize their renewals.
+- Tokens never appear in `repr`, logs or error messages.
+
 ## Errors
 
 - `stackin.APIError` — the API responded with a non-2xx status (`status_code`, `detail`, and, when the response carries them, `code`, `field`, `retryable`, `document_id`, `sefaz_rejection`, `expected`, `received`, each None otherwise) — a 401 here means `api_key` is missing, wrong, or was rotated.
