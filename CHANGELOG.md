@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.36.1 — 2026-12-31
+
+### Bug Fixes
+- **terms:** refuse unknown sale-term fields (#114)
+- **nfse:** accept alphanumeric NFS-e access keys (#113)
+
 ## v0.36.0 — 2026-12-29
 
 ### Features
