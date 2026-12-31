@@ -287,18 +287,19 @@ SaleTerms.from_invoice(invoice)
 
 ### IBS/CBS fields of the NF-e (NT 2025.002, 2026.005, 2026.006, 2026.008)
 
-`issue()` and `validate()` take, for an NF-e only and each left out of the body when unset: `supply_place_indicator` (cIndOp, 6 digits), `advance_payment_keys` (1 to 99 access keys of the model-55 notes that billed advance payments), `issuer_ibs_cbs_regime` (`"1"` to `"4"`), `issuer_suframa_registration` (8 or 9 digits) and `payment_links` (1 to 99 `PaymentLink`: `transaction_id`, `method`, `receiver_tax_id`, `psp_tax_id_root`). A `Product` takes `simples_activity` (`"01"`, `"02"`, `"03"`, `"04"` or `"90"`), `net_unit_price` and `net_amount` (sent as a pair), `referenced_document` (a `ReferencedDocument`: `access_key` and optionally `item_number`), and its `ibs_cbs` takes `simples_national` (an `IbsCbsSimplesNational`: `ibs_rate` and `cbs_rate`). `SaleTerms.from_invoice()` reads the five order-level fields back from the invoice detail.
+`issue()` and `validate()` take, for an NF-e only and each left out of the body when unset: `advance_payment_keys` (1 to 99 access keys of the model-55 notes that billed advance payments), `issuer_ibs_cbs_regime` (`"1"` to `"4"`), `issuer_suframa_registration` (8 or 9 digits) and `payment_links` (1 to 99 `PaymentLink`: `transaction_id`, `method`, `receiver_tax_id`, `psp_tax_id_root`). A `Product` takes `simples_activity` (`"01"`, `"02"`, `"03"`, `"04"` or `"90"`), `net_unit_price` and `net_amount` (sent as a pair), `referenced_document` (a `ReferencedDocument`: `access_key` and optionally `item_number`), and its `ibs_cbs` takes `simples_national` (an `IbsCbsSimplesNational`: `ibs_rate` and `cbs_rate`). `SaleTerms.from_invoice()` reads the order-level fields back from the invoice detail.
+
+`supply_place_indicator` (cIndOp) is reserved: leave it out. The API accepts no value on an NF-e today, because the only two codes the national table allows there, `010104` and `010105`, need the `retirada` group, which the API does not write; any other code answers `SUPPLY_PLACE_NOT_ALLOWED_IN_NFE`.
 
 The SDK checks each field's own shape (patterns, lengths, ranges, code sets); the rules between them (which regime fits which CRT, the key check digits, repeated keys, the net amount against the quantity, the `gTribSN` fill table) are the API's, answered as an `APIError`.
 
-In production the API refuses `issuer_ibs_cbs_regime`, `payment_links`, `simples_activity`, `net_unit_price`, `net_amount` and `ibs_cbs.simples_national` before 2026-12-14 (`FIELD_NOT_IN_PRODUCTION_YET`); homologation takes them now. `supply_place_indicator`, `advance_payment_keys`, `issuer_suframa_registration` and `referenced_document` reach production now.
+In production the API refuses `issuer_ibs_cbs_regime`, `payment_links`, `simples_activity`, `net_unit_price`, `net_amount` and `ibs_cbs.simples_national` before 2026-12-14 (`FIELD_NOT_IN_PRODUCTION_YET`); homologation takes them now. `advance_payment_keys`, `issuer_suframa_registration` and `referenced_document` reach production now.
 
 ```python
 from stackin.br import IbsCbs, IbsCbsSimplesNational, PaymentLink, Product, ReferencedDocument
 
 client.issue(
     ...,
-    supply_place_indicator="010101",
     issuer_suframa_registration="123456789",
     payment_links=[
         PaymentLink(transaction_id="TX-0001", method="17", receiver_tax_id="11222333000181", psp_tax_id_root="00000000")

@@ -51,7 +51,6 @@ def main():
             zip_code="88010000",
             city_code="4205407",
         ),
-        supply_place_indicator="010101",
         issuer_suframa_registration="123456789",
         payment_links=[
             PaymentLink(
