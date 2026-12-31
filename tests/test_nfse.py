@@ -438,6 +438,24 @@ class TestRefusedShapes(unittest.TestCase):
         NfseIntermediary(name="x")
 
 
+class TestNfseKey(unittest.TestCase):
+    ALPHANUMERIC = "4205407226884975000017600000000004342612000016B918"
+
+    def test_both_shapes_are_taken(self):
+        for key in (KEY, self.ALPHANUMERIC):
+            with self.subTest(key):
+                substitution = Substitution(access_key=key, reason_code="01")
+                ibs = IbsCbs(cst="000", classification="000001", referenced_nfse=[key])
+
+                self.assertEqual(substitution.access_key, key)
+                self.assertEqual(ibs.referenced_nfse, [key])
+
+    def test_letters_outside_the_final_code_are_refused(self):
+        for key in (KEY[:-1] + "A", "A" + self.ALPHANUMERIC[1:]):
+            with self.subTest(key), self.assertRaises(ValidationError):
+                Substitution(access_key=key, reason_code="01")
+
+
 class TestIbsCbs(IssueCase):
     def test_the_nfse_extras_go_out_under_br(self):
         ibs = IbsCbs(
