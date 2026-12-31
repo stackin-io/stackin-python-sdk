@@ -271,17 +271,23 @@ Product(description="Consultoria", unit_price=Decimal("1000.00"), ibs_cbs=IbsCbs
 
 ```python
 from decimal import Decimal
-from stackin.br import Intermediary, Payment, PaymentCard, SaleTerms, Transport, TransportVolume
+from stackin.br import Carrier, Intermediary, Payment, PaymentCard, SaleTerms, Transport, TransportVolume
 
 client.issue(
     ...,
     presence="2",
     intermediary=Intermediary(tax_id="11222333000181", identifier="loja-42"),
-    transport=Transport(freight_mode="1", volumes=[TransportVolume(quantity=1, net_weight=Decimal("1.5"))]),
+    transport=Transport(
+        freight_mode="0",
+        carrier=Carrier(tax_id="11222333000181", name="Transportes Exemplo Ltda", state_registration="251234567", address="Rua das Cargas, 100, Centro", city="Joinville", state="SC"),
+        volumes=[TransportVolume(quantity=1, net_weight=Decimal("1.5"))],
+    ),
     payments=[Payment(method="03", amount=Decimal("10.00"), card=PaymentCard(integration="2", brand="01"))],
 )
 SaleTerms.from_invoice(invoice)
 ```
+
+A `Transport` takes an optional `carrier` (`Carrier`: `tax_id` as a CNPJ or CPF, `name` 2 to 60, `state_registration` 2 to 14 digits or `"ISENTO"`, `address` and `city` 1 to 60, `state`), all fields optional; a carrier abroad has `state="EX"` and no `tax_id`. The API refuses an empty carrier, a `state_registration` without `state` (`CARRIER_STATE_REQUIRED`), a carrier with freight mode `"9"` (`CARRIER_NOT_ALLOWED_WITHOUT_TRANSPORT`), mode `"3"` with a carrier other than the sender (`CARRIER_IS_NOT_THE_SENDER`) and mode `"4"` with one other than the recipient (`CARRIER_IS_NOT_THE_RECEIVER`).
 
 `SaleTerms.from_invoice()` reads the five stored fields from an invoice detail, each `None` when absent. `Items.create()`, `upsert()` and `update()` take `net_weight`, `gross_weight`, `ibs_cbs_cst` and `ibs_cbs_class`.
 
