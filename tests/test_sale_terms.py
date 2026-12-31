@@ -302,6 +302,28 @@ DETAIL = {
 }
 
 
+class TestUnknownFields(unittest.TestCase):
+    def test_each_model_refuses_a_field_it_does_not_have(self):
+        sent: dict[str, tuple[Any, dict[str, Any]]] = {
+            "carrier": (Transport, {"freight_mode": "0"}),
+            "seal": (TransportVolume, {"quantity": 1}),
+            "name": (Intermediary, {"tax_id": CNPJ, "identifier": "loja-42"}),
+            "installments": (Payment, {"method": "01", "amount": "1"}),
+            "terminal": (PaymentCard, {"integration": "2"}),
+        }
+
+        for field, (model, valid) in sent.items():
+            with self.subTest(field):
+                model(**valid)
+
+                with self.assertRaisesRegex(ValidationError, f"has no field {field}"):
+                    model(**valid, **{field: "x"})
+
+    def test_a_nested_volume_is_checked_too(self):
+        with self.assertRaisesRegex(ValidationError, "has no field seal"):
+            Transport.model_validate({"freight_mode": "0", "volumes": [{"seal": "A1"}]})
+
+
 class TestDetailResult(unittest.TestCase):
     def test_the_stored_terms_parse_from_the_detail(self):
         terms = SaleTerms.from_invoice(DETAIL)
@@ -317,6 +339,29 @@ class TestDetailResult(unittest.TestCase):
         self.assertEqual(terms.payments[0].card.brand, "01")
         self.assertEqual(terms.payments[1].description, "Vale")
         self.assertEqual(terms.change, Decimal("5.50"))
+
+    def test_a_field_this_version_does_not_know_is_ignored(self):
+        terms = SaleTerms.from_invoice(
+            {
+                "transport": {
+                    "freight_mode": "0",
+                    "carrier": {"name": "Trans"},
+                    "volumes": [{"quantity": 1, "seal": "A1"}],
+                },
+                "payments": [
+                    {
+                        "method": "03",
+                        "amount": "10.00",
+                        "card": {"integration": "2", "terminal": "T1"},
+                    }
+                ],
+            }
+        )
+
+        assert terms.transport and terms.transport.volumes and terms.payments
+        self.assertEqual(terms.transport.freight_mode, "0")
+        self.assertEqual(terms.transport.volumes[0].quantity, 1)
+        self.assertEqual(terms.payments[0].method, "03")
 
     def test_a_detail_without_terms_parses_to_none(self):
         terms = SaleTerms.from_invoice(
