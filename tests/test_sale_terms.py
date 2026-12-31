@@ -292,8 +292,9 @@ class TestValidation(IssueCase):
 
         for field, values in bad.items():
             for value in values:
-                with self.subTest(field=field, value=value), self.assertRaises(
-                    ValidationError
+                with (
+                    self.subTest(field=field, value=value),
+                    self.assertRaises(ValidationError),
                 ):
                     Carrier(**{field: value})
 
