@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.36.2 — 2026-12-31
+
+### Features
+- **terms:** send transport.carrier on NF-e (#119)
+
+### Docs
+- **nfe:** describe supply_place_indicator as reserved (#117)
+
 ## v0.36.1 — 2026-12-31
 
 ### Bug Fixes
