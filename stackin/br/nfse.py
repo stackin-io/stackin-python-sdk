@@ -19,7 +19,10 @@ PERCENT_MAX = Decimal("100")
 SIMPLES_PERCENT_MAX = Decimal("99.99")
 ISS_RATE_MAX = Decimal("5")
 AMOUNT_MAX = Decimal("999999999999999.99")
-NFSE_KEY_PATTERN = r"^[0-9]{6}[0-9A-Z]{14}[0-9]{30}$"
+NFSE_KEY_PATTERN = (
+    r"^(?:[0-9]{6}[0-9A-Z]{14}[0-9]{30}"
+    r"|[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9])$"
+)
 NFE_KEY_PATTERN = r"^[0-9]{6}[0-9A-Z]{14}[0-9]{24}$"
 
 PisCofinsCst = Literal[
