@@ -7,7 +7,13 @@ from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_serializer, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    ValidationInfo,
+    field_serializer,
+    model_validator,
+)
 
 Presence = Literal["0", "1", "2", "3", "4", "5", "9"]
 FreightMode = Literal["0", "1", "2", "3", "4", "9"]
@@ -22,13 +28,31 @@ IBS_CBS_REGIMES = ("1", "2", "3", "4")
 SUPPLY_PLACE_PATTERN = re.compile(r"[0-9]{6}")
 ACCESS_KEY_PATTERN = re.compile(r"[0-9]{6}[0-9A-Z]{12}[0-9]{26}")
 SUFRAMA_PATTERN = re.compile(r"[0-9]{8,9}")
+_READING = {"reading": True}
 
 
 def _money(value: Decimal) -> str:
     return format(value, "f")
 
 
-class Intermediary(BaseModel):
+class _Term(BaseModel):
+    """Refuses a field the model does not have, unless it reads an answer."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _known_fields(cls, data: Any, info: ValidationInfo) -> Any:
+        if not isinstance(data, dict) or info.context == _READING:
+            return data
+
+        unknown = [str(name) for name in data if name not in cls.model_fields]
+
+        if unknown:
+            raise ValueError(f"{cls.__name__} has no field {', '.join(unknown)}")
+
+        return data
+
+
+class Intermediary(_Term):
     """The marketplace or platform the sale went through (`infIntermed`)."""
 
     tax_id: str = Field(description="CNPJ of the intermediary.")
@@ -42,7 +66,7 @@ class Intermediary(BaseModel):
         return self.model_dump(exclude_none=True)
 
 
-class TransportVolume(BaseModel):
+class TransportVolume(_Term):
     """One `transp/vol` group: packages carried and their weight in kg."""
 
     quantity: int | None = None
@@ -60,7 +84,7 @@ class TransportVolume(BaseModel):
         return self.model_dump(exclude_none=True)
 
 
-class Transport(BaseModel):
+class Transport(_Term):
     """`transp`: who arranges the freight, and the volumes carried.
 
     `volumes` left as None is left out, and the API writes one volume
@@ -78,7 +102,7 @@ class Transport(BaseModel):
         return data
 
 
-class PaymentCard(BaseModel):
+class PaymentCard(_Term):
     """`card`: the electronic payment's processor and authorization."""
 
     integration: str
@@ -90,7 +114,7 @@ class PaymentCard(BaseModel):
         return self.model_dump(exclude_none=True)
 
 
-class Payment(BaseModel):
+class Payment(_Term):
     """One `detPag`: how much was paid and how.
 
     `method` is the national tPag code; 99 (other) needs `description`.
@@ -118,7 +142,7 @@ class Payment(BaseModel):
         return data
 
 
-class PaymentLink(BaseModel):
+class PaymentLink(_Term):
     """One `gPgtoVinc/gPgto`: a payment transaction the note is tied to."""
 
     transaction_id: str = Field(
@@ -160,7 +184,7 @@ class SaleTerms(BaseModel):
 
     @classmethod
     def from_invoice(cls, invoice: dict[str, Any]) -> SaleTerms:
-        return cls.model_validate(invoice)
+        return cls.model_validate(invoice, context=_READING)
 
 
 def validate_presence(presence: str) -> str:
