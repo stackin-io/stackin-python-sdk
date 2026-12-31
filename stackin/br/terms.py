@@ -25,6 +25,7 @@ PAYMENTS_MAX = 100
 ADVANCE_PAYMENT_KEYS_MAX = 99
 PAYMENT_LINKS_MAX = 99
 IBS_CBS_REGIMES = ("1", "2", "3", "4")
+CARRIER_STATE_REGISTRATION_PATTERN = r"^([0-9]{2,14}|ISENTO)$"
 SUPPLY_PLACE_PATTERN = re.compile(r"[0-9]{6}")
 ACCESS_KEY_PATTERN = re.compile(r"[0-9]{6}[0-9A-Z]{12}[0-9]{26}")
 SUFRAMA_PATTERN = re.compile(r"[0-9]{8,9}")
@@ -84,21 +85,49 @@ class TransportVolume(_Term):
         return self.model_dump(exclude_none=True)
 
 
+class Carrier(_Term):
+    """`transporta`: the company that carries the goods.
+
+    Every field is optional, but an empty carrier is refused by the API.
+    `tax_id` is a CNPJ or a CPF; a carrier abroad (`state` `"EX"`) has
+    none. A `state_registration` needs its `state`.
+    """
+
+    tax_id: str | None = None
+    name: str | None = Field(default=None, min_length=2, max_length=60)
+    state_registration: str | None = Field(
+        default=None, pattern=CARRIER_STATE_REGISTRATION_PATTERN
+    )
+    address: str | None = Field(default=None, min_length=1, max_length=60)
+    city: str | None = Field(default=None, min_length=1, max_length=60)
+    state: str | None = Field(default=None, min_length=2, max_length=2)
+
+    def to_dict(self) -> dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
 class Transport(_Term):
-    """`transp`: who arranges the freight, and the volumes carried.
+    """`transp`: who arranges the freight, the carrier and the volumes carried.
 
     `volumes` left as None is left out, and the API writes one volume
     from the lines' weights when they carry them; an empty list writes
-    none.
+    none. `carrier` is left out when None and is refused with freight
+    mode `"9"`.
     """
 
     freight_mode: FreightMode
+    carrier: Carrier | None = None
     volumes: list[TransportVolume] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {"freight_mode": self.freight_mode}
+
+        if self.carrier is not None:
+            data["carrier"] = self.carrier.to_dict()
+
         if self.volumes is not None:
             data["volumes"] = [volume.to_dict() for volume in self.volumes]
+
         return data
 
 

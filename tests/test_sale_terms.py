@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from stackin import DocumentType, Invoice
 from stackin.br import (
+    Carrier,
     Intermediary,
     Payment,
     PaymentCard,
@@ -40,6 +41,16 @@ class IssueCase(unittest.TestCase):
             self.client.issue(**call)
         return sent.call_args.kwargs["json"]
 
+
+CARRIER_BODY = {
+    "tax_id": CNPJ,
+    "name": "Transportes Exemplo Ltda",
+    "state_registration": "251234567",
+    "address": "Rua das Cargas, 100, Centro",
+    "city": "Joinville",
+    "state": "SC",
+}
+CARRIER = Carrier(**CARRIER_BODY)
 
 TERM_KEYS = {"presence", "intermediary", "transport", "payments", "change"}
 
@@ -126,6 +137,59 @@ class TestBodySerialization(IssueCase):
 
     def test_a_zero_change_is_sent(self):
         self.assertEqual(self.body(change=Decimal("0"))["change"], "0")
+
+    def test_carrier_goes_out_in_the_transport_by_its_api_names(self):
+        body = self.body(
+            transport=Transport(freight_mode="0", carrier=CARRIER),
+        )
+
+        self.assertEqual(
+            body["transport"],
+            {"freight_mode": "0", "carrier": CARRIER_BODY},
+        )
+        json.dumps(body)
+
+    def test_carrier_is_sent_beside_the_volumes(self):
+        body = self.body(
+            transport=Transport(
+                freight_mode="1",
+                carrier=Carrier(name="Trans Ltda"),
+                volumes=[TransportVolume(quantity=1)],
+            ),
+        )
+
+        self.assertEqual(
+            body["transport"],
+            {
+                "freight_mode": "1",
+                "carrier": {"name": "Trans Ltda"},
+                "volumes": [{"quantity": 1}],
+            },
+        )
+
+    def test_unset_carrier_fields_are_left_out(self):
+        carrier = self.body(
+            transport=Transport(
+                freight_mode="1",
+                carrier=Carrier(name="Trans Exterior", state="EX"),
+            ),
+        )["transport"]["carrier"]
+
+        self.assertEqual(carrier, {"name": "Trans Exterior", "state": "EX"})
+
+    def test_transport_without_a_carrier_sends_none(self):
+        body = self.body(transport=Transport(freight_mode="0"))
+
+        self.assertNotIn("carrier", body["transport"])
+
+    def test_carrier_text_is_checked_for_latin1(self):
+        with self.assertRaisesRegex(ValueError, "latin1"):
+            self.body(
+                transport=Transport(
+                    freight_mode="0",
+                    carrier=Carrier(name="Transportes 箱"),
+                )
+            )
 
     def test_transport_without_volumes_sends_none(self):
         body = self.body(transport=Transport(freight_mode="9"))
@@ -217,6 +281,36 @@ class TestValidation(IssueCase):
         with self.assertRaises(ValidationError):
             Transport(freight_mode="5")
 
+    def test_carrier_fields_keep_the_api_limits(self):
+        bad = {
+            "name": ["a", "x" * 61],
+            "address": ["", "x" * 61],
+            "city": ["", "x" * 61],
+            "state": ["S", "SCC"],
+            "state_registration": ["1", "1" * 15, "12AB", "isento"],
+        }
+
+        for field, values in bad.items():
+            for value in values:
+                with (
+                    self.subTest(field=field, value=value),
+                    self.assertRaises(ValidationError),
+                ):
+                    Carrier(**{field: value})
+
+    def test_carrier_accepts_isento_and_the_edge_lengths(self):
+        carrier = Carrier(
+            name="ab",
+            address="x" * 60,
+            city="y",
+            state="SC",
+            state_registration="ISENTO",
+        )
+
+        self.assertEqual(carrier.state_registration, "ISENTO")
+        self.assertEqual(Carrier(state_registration="12").state_registration, "12")
+        self.assertEqual(Carrier(state_registration="1" * 14).state, None)
+
     def test_volume_weights_take_three_decimals(self):
         with self.assertRaises(ValidationError):
             TransportVolume(net_weight=Decimal("1.2345"))
@@ -281,6 +375,7 @@ DETAIL = {
     "intermediary": {"tax_id": CNPJ, "identifier": "loja-42"},
     "transport": {
         "freight_mode": "1",
+        "carrier": CARRIER_BODY,
         "volumes": [
             {
                 "quantity": 2,
@@ -305,7 +400,8 @@ DETAIL = {
 class TestUnknownFields(unittest.TestCase):
     def test_each_model_refuses_a_field_it_does_not_have(self):
         sent: dict[str, tuple[Any, dict[str, Any]]] = {
-            "carrier": (Transport, {"freight_mode": "0"}),
+            "vehicle": (Transport, {"freight_mode": "0"}),
+            "fleet": (Carrier, {"name": "Trans Ltda"}),
             "seal": (TransportVolume, {"quantity": 1}),
             "name": (Intermediary, {"tax_id": CNPJ, "identifier": "loja-42"}),
             "installments": (Payment, {"method": "01", "amount": "1"}),
@@ -332,6 +428,7 @@ class TestDetailResult(unittest.TestCase):
         assert terms.intermediary and terms.transport and terms.payments
         self.assertEqual(terms.intermediary.identifier, "loja-42")
         self.assertEqual(terms.transport.freight_mode, "1")
+        self.assertEqual(terms.transport.carrier, CARRIER)
         assert terms.transport.volumes
         self.assertEqual(terms.transport.volumes[0].net_weight, Decimal("1.500"))
         self.assertEqual(terms.payments[0].amount, Decimal("10.00"))
@@ -345,7 +442,8 @@ class TestDetailResult(unittest.TestCase):
             {
                 "transport": {
                     "freight_mode": "0",
-                    "carrier": {"name": "Trans"},
+                    "vehicle": {"plate": "ABC1D23"},
+                    "carrier": {"name": "Trans", "fleet": "F1"},
                     "volumes": [{"quantity": 1, "seal": "A1"}],
                 },
                 "payments": [
@@ -359,6 +457,8 @@ class TestDetailResult(unittest.TestCase):
         )
 
         assert terms.transport and terms.transport.volumes and terms.payments
+        assert terms.transport.carrier
+        self.assertEqual(terms.transport.carrier.name, "Trans")
         self.assertEqual(terms.transport.freight_mode, "0")
         self.assertEqual(terms.transport.volumes[0].quantity, 1)
         self.assertEqual(terms.payments[0].method, "03")

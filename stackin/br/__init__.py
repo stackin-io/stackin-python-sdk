@@ -50,6 +50,7 @@ from stackin.br.product import (
     ReferencedDocument,
 )
 from stackin.br.terms import (
+    Carrier,
     Intermediary,
     Payment,
     PaymentCard,
@@ -136,6 +137,7 @@ __all__ = [
     "References",
     "ServiceAddress",
     "Substitution",
+    "Carrier",
     "Intermediary",
     "Payment",
     "PaymentCard",
