@@ -464,7 +464,7 @@ class Items(_Client):
     def add_image(
         self,
         item_id: str,
-        file: str | Path | bytes,
+        file: str | Path | bytes | bytearray | memoryview,
         *,
         is_primary: bool = False,
         filename: str | None = None,
@@ -478,13 +478,14 @@ class Items(_Client):
         the item has, with `created` False. The first image is the primary.
         `filename` and `content_type` name bytes; a path gives both.
         """
-        if isinstance(file, bytes):
-            content = file
+        if isinstance(file, (bytes, bytearray, memoryview)):
+            content = bytes(file)
             name = filename or "image"
         else:
             path = Path(file)
             content = path.read_bytes()
             name = filename or path.name
+
         kind = content_type or mimetypes.guess_type(name)[0]
         part = (name, content, kind) if kind else (name, content)
 
@@ -593,6 +594,7 @@ class Items(_Client):
             method, path, json=json, multipart=multipart, company=company
         )
         body = response.json() if response.content else {}
+
         if isinstance(body, dict):
             body = body.get("result", body)
 

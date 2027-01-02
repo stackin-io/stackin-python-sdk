@@ -97,6 +97,12 @@ class AddImageTest(unittest.TestCase):
         )
         self.assertEqual(kwargs["data"], {"is_primary": "false"})
 
+    def test_bytearray_and_memoryview_are_content_not_paths(self):
+        for content in (bytearray(PNG), memoryview(PNG)):
+            (_, kwargs), _ = _sent(lambda c: c.add_image(ITEM_ID, content), status=201)
+
+            self.assertEqual(kwargs["files"], {"file": ("image", PNG)})
+
     def test_bytes_without_a_name_still_go(self):
         (_, kwargs), _ = _sent(lambda c: c.add_image(ITEM_ID, PNG), status=201)
 
@@ -212,6 +218,7 @@ class ErrorsTest(unittest.TestCase):
             request.return_value = FakeResponse(
                 status, {"detail": {"code": code, "message": "no"}}
             )
+
             with self.assertRaises(APIError) as caught:
                 call(_items())
         return caught.exception
