@@ -20,6 +20,9 @@ from .core.exceptions import (
     InsufficientPermissionError,
     InvoiceError,
     ItemAlreadyExistsError,
+    ItemImageLimitReachedError,
+    ItemImageNotFoundError,
+    ItemImagesUnavailableError,
     ItemInactiveError,
     ItemKindMismatchError,
     ItemNotFoundError,
@@ -38,7 +41,14 @@ from .core.ibs_cbs import (
     IbsCbsRates,
 )
 from .core.integrations import ORDER_STATUSES, Integrations
-from .core.items import CatalogItem, Items, ItemSaved
+from .core.items import (
+    CatalogItem,
+    ItemImage,
+    ItemImageList,
+    ItemImageSaved,
+    Items,
+    ItemSaved,
+)
 from .core.me import Me
 from .core.nbs import NbsSuggestion, NbsSuggestions, ReferenceSource
 from .core.oauth import OAuth
@@ -56,6 +66,9 @@ __all__ = [
     "Items",
     "CatalogItem",
     "ItemSaved",
+    "ItemImage",
+    "ItemImageList",
+    "ItemImageSaved",
     "Webhooks",
     "Me",
     "Integrations",
@@ -99,6 +112,9 @@ __all__ = [
     "ClientNotFoundError",
     "ItemAlreadyExistsError",
     "ItemNotFoundError",
+    "ItemImageNotFoundError",
+    "ItemImageLimitReachedError",
+    "ItemImagesUnavailableError",
     "ItemInactiveError",
     "ItemKindMismatchError",
     "ItemTaxRequiredError",

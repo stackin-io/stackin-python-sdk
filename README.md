@@ -1108,6 +1108,42 @@ Invoice(api_key="...").issue(
   `company` works here as everywhere else.
 - The CSV import is a dashboard feature and is not in the SDK.
 
+### Item images
+
+A product or a service holds up to 10 images, one of them the primary. An item read
+carries `images` and `primary_image_url`.
+
+```python
+gallery = items.images(cafe["id"])                   # enabled, max_images, data[...]
+
+if gallery["enabled"]:
+    saved = items.add_image(cafe["id"], "front.jpg", is_primary=True)   # a path, or bytes
+    saved.image["id"], saved.created                 # created False: the item had it
+
+    items.add_image_url(cafe["id"], "https://cdn.example.com/back.jpg",
+                        source="nuvemshop", external_reference="img-9")
+
+    items.order_images(cafe["id"], [back_id, front_id])   # every image id, once
+    items.set_primary_image(cafe["id"], back_id)
+    items.delete_image(cafe["id"], back_id)
+```
+
+- JPEG, PNG or WebP, up to 4 MB as a file and 5 MB from a URL; the API judges the bytes, and
+  answers 413 or 422 with a `code` (`ITEM_IMAGE_TOO_LARGE`, `ITEM_IMAGE_UNSUPPORTED_TYPE`,
+  `ITEM_IMAGE_UNREADABLE`, `ITEM_IMAGE_ORDER_MISMATCH`, `ITEM_IMAGE_URL_REFUSED`,
+  `ITEM_IMAGE_URL_UNREACHABLE`) as a plain `APIError`.
+- `add_image()` takes a path or the bytes (`filename` and `content_type` name the bytes);
+  `add_image_url()` asks the API to download an https URL. `source` is `manual`, `nuvemshop`,
+  `yampi`, `wix`, `shopify` or `woocommerce`. Both answer an `ItemImageSaved`: `created` is
+  True for a new image and False for the one the item already had.
+- The first image becomes the primary, and removing the primary promotes the next.
+- Each `url` is signed and lasts one hour: read the item again instead of storing it.
+- While `images()` says `enabled` is False, sending and removing answer
+  `ItemImagesUnavailableError` (503).
+- Sending is limited to 120 requests a minute per company (`RateLimitedError`).
+- Reading needs `product:read` or `service:read`; sending, ordering, choosing the primary and
+  removing need `product:write` or `service:write`.
+
 ## Several companies
 
 An API key belongs to one company and needs none of this. An OAuth credential may
@@ -1182,6 +1218,7 @@ client.history()
 - `stackin.RateLimitedError` (an `APIError`, 429) — too many calls, or the SEFAZ's one-hour wait on received documents. `retry_after` is the `Retry-After` header in seconds, `code` names the limit (`DISTRIBUTION_COOLDOWN`) and `retry_at` the moment the wait ends; each is `None` when the response does not carry it.
 - `stackin.ItemAlreadyExistsError` (an `APIError`, 409) — `Items.create()`, `upsert()` or `update()` with a `code` or `external_reference` that belongs to another item. `item_id` names that item and `field` says which one collided.
 - `stackin.ItemNotFoundError` (an `APIError`, 404) — an `item_id` that is not this company's, on `Items` or on `issue()`.
+- `stackin.ItemImageNotFoundError` (an `APIError`, 404), `ItemImageLimitReachedError` (409, the item holds 10 images) and `ItemImagesUnavailableError` (503, the API is not taking images now) — the item image calls.
 - `stackin.ItemInactiveError` (an `APIError`, 422) — `issue()` with the `item_id` of a deactivated item. `Items.reactivate()` brings it back.
 - `stackin.ItemKindMismatchError` (an `APIError`, 422) — a service item on an NF-e or a product item on an NFS-e. `item_id` names it and `index` the line.
 - `stackin.ItemTaxRequiredError` (an `APIError`, 422) — a line whose item has a `tax_situation` that needs a base and a rate the catalog does not keep; send `product.br.tax` on that line; `item_id` and `index` name the item and the line.
