@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.37.0 — 2027-01-02
+
+### Features
+- **items:** imagens de item (#122)
+
 ## v0.36.2 — 2026-12-31
 
 ### Features
