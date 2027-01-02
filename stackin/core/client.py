@@ -327,7 +327,12 @@ class _Client:
         json: dict | None,
         params: dict | None,
         headers: dict,
+        multipart: dict | None = None,
     ) -> requests.Response:
+        extra: dict[str, Any] = {}
+        if multipart:
+            extra = multipart
+
         try:
             return requests.request(
                 method,
@@ -336,6 +341,7 @@ class _Client:
                 params=params,
                 headers=headers,
                 timeout=self.timeout,
+                **extra,
             )
         except requests.RequestException as error:
             raise ConnectionFailedError(str(error)) from error
@@ -350,16 +356,17 @@ class _Client:
         idempotency_key: str | None = None,
         company: str | None = None,
         accept_language: str | None = None,
+        multipart: dict | None = None,
     ) -> requests.Response:
         url = f"{self.base_url}/api/v1{path}"
         headers = self._headers(idempotency_key, company, accept_language)
-        response = self._attempt(method, url, json, params, headers)
+        response = self._attempt(method, url, json, params, headers, multipart)
 
         if response.status_code == 401 and isinstance(self.api_key, OAuth):
             stale = headers["Authorization"].removeprefix("Bearer ")
             self.api_key.refresh(stale)
             headers = self._headers(idempotency_key, company, accept_language)
-            response = self._attempt(method, url, json, params, headers)
+            response = self._attempt(method, url, json, params, headers, multipart)
 
         if not response.ok:
             try:

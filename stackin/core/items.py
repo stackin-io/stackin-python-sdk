@@ -9,8 +9,11 @@ guess made here.
 
 from __future__ import annotations
 
+import mimetypes
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, TypedDict, cast
 
 from stackin.core.client import _Client
@@ -41,6 +44,34 @@ _UPSERT_FIELDS = (
     "ibs_cbs_cst",
     "ibs_cbs_class",
 )
+
+
+class ItemImage(TypedDict):
+    """An image of an item. `url` is signed and lasts one hour."""
+
+    id: str
+    url: str | None
+    content_type: str
+    size: int
+    width: int
+    height: int
+    position: int
+    is_primary: bool
+    source: str
+    external_reference: str | None
+    checksum: str
+    created_at: str
+
+
+class ItemImageList(TypedDict):
+    """The gallery of an item and the limits the API holds it to."""
+
+    enabled: bool
+    max_images: int
+    max_file_bytes: int
+    max_url_bytes: int
+    content_types: list[str]
+    data: list[ItemImage]
 
 
 class CatalogItem(TypedDict):
@@ -76,6 +107,8 @@ class CatalogItem(TypedDict):
     last_used_at: str | None
     created_at: str
     updated_at: str
+    images: list[ItemImage]
+    primary_image_url: str | None
 
 
 @dataclass(frozen=True)
@@ -87,6 +120,18 @@ class ItemSaved:
     """
 
     item: CatalogItem
+    created: bool
+
+
+@dataclass(frozen=True)
+class ItemImageSaved:
+    """What `Items.add_image()` and `add_image_url()` answer.
+
+    `created` is True for the API's 201 and False for its 200, the image
+    the item already had.
+    """
+
+    image: ItemImage
     created: bool
 
 
@@ -403,3 +448,154 @@ class Items(_Client):
     def reactivate(self, item_id: str, *, company: str | None = None) -> CatalogItem:
         """Brings a deactivated item back; returns it."""
         return self.update(item_id, is_active=True, company=company)
+
+    def images(self, item_id: str, *, company: str | None = None) -> ItemImageList:
+        """The item's gallery, in order, with the limits the API holds.
+
+        While `enabled` is False the API refuses sending and removing images
+        with ItemImagesUnavailableError. Each image `url` is signed and lasts
+        one hour: read again instead of storing it.
+        """
+        return cast(
+            ItemImageList,
+            self._request("GET", f"/items/{_segment(item_id)}/images", company=company),
+        )
+
+    def add_image(
+        self,
+        item_id: str,
+        file: str | Path | bytes,
+        *,
+        is_primary: bool = False,
+        filename: str | None = None,
+        content_type: str | None = None,
+        company: str | None = None,
+    ) -> ItemImageSaved:
+        """Sends an image file, as a path or as its bytes.
+
+        Type, size and dimensions are checked by the API, which answers 422
+        or 413 with a `code`. Sending the same image again answers the one
+        the item has, with `created` False. The first image is the primary.
+        `filename` and `content_type` name bytes; a path gives both.
+        """
+        if isinstance(file, bytes):
+            content = file
+            name = filename or "image"
+        else:
+            path = Path(file)
+            content = path.read_bytes()
+            name = filename or path.name
+        kind = content_type or mimetypes.guess_type(name)[0]
+        part = (name, content, kind) if kind else (name, content)
+
+        return self._saved_image(
+            "POST",
+            f"/items/{_segment(item_id)}/images",
+            company=company,
+            multipart={
+                "files": {"file": part},
+                "data": {"is_primary": "true" if is_primary else "false"},
+            },
+        )
+
+    def add_image_url(
+        self,
+        item_id: str,
+        url: str,
+        *,
+        source: str = "manual",
+        external_reference: str | None = None,
+        is_primary: bool = False,
+        company: str | None = None,
+    ) -> ItemImageSaved:
+        """Asks the API to download an image from an https URL.
+
+        `source` is manual, nuvemshop, yampi, wix, shopify or woocommerce;
+        `external_reference` is the store's id for the image. A reference
+        already saved is not downloaded again and answers the image held,
+        with `created` False.
+        """
+        return self._saved_image(
+            "POST",
+            f"/items/{_segment(item_id)}/images/url",
+            company=company,
+            json={
+                "url": url,
+                "source": source,
+                "external_reference": external_reference,
+                "is_primary": is_primary,
+            },
+        )
+
+    def order_images(
+        self,
+        item_id: str,
+        image_ids: Sequence[str],
+        *,
+        company: str | None = None,
+    ) -> ItemImageList:
+        """Sets the gallery order; every image id goes once.
+
+        The primary stays the same image. A list that misses or repeats an
+        image is a 422 ITEM_IMAGE_ORDER_MISMATCH.
+        """
+        return cast(
+            ItemImageList,
+            self._request(
+                "PUT",
+                f"/items/{_segment(item_id)}/images/order",
+                json={"image_ids": list(image_ids)},
+                company=company,
+            ),
+        )
+
+    def set_primary_image(
+        self,
+        item_id: str,
+        image_id: str,
+        *,
+        company: str | None = None,
+    ) -> ItemImageList:
+        """Makes one image the primary; returns the gallery."""
+        return cast(
+            ItemImageList,
+            self._request(
+                "PUT",
+                f"/items/{_segment(item_id)}/images/{_segment(image_id)}/primary",
+                company=company,
+            ),
+        )
+
+    def delete_image(
+        self,
+        item_id: str,
+        image_id: str,
+        *,
+        company: str | None = None,
+    ) -> None:
+        """Removes an image. Removing the primary promotes the next one."""
+        self._send(
+            "DELETE",
+            f"/items/{_segment(item_id)}/images/{_segment(image_id)}",
+            company=company,
+        )
+
+    def _saved_image(
+        self,
+        method: str,
+        path: str,
+        *,
+        company: str | None,
+        json: dict | None = None,
+        multipart: dict | None = None,
+    ) -> ItemImageSaved:
+        response = self._send(
+            method, path, json=json, multipart=multipart, company=company
+        )
+        body = response.json() if response.content else {}
+        if isinstance(body, dict):
+            body = body.get("result", body)
+
+        return ItemImageSaved(
+            image=cast(ItemImage, body), created=response.status_code == 201
+        )

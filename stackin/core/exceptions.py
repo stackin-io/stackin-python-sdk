@@ -120,6 +120,18 @@ class ItemNotFoundError(APIError):
         self.item_id: str = str(detail.get("item_id") or "")
 
 
+class ItemImageNotFoundError(APIError):
+    """404: the item has no image with that id."""
+
+
+class ItemImageLimitReachedError(APIError):
+    """409: the item already holds the most images the API allows (10)."""
+
+
+class ItemImagesUnavailableError(APIError):
+    """503: the API is not taking item images now (off, storage or load)."""
+
+
 class ItemInactiveError(APIError):
     """422: the catalog item named by item_id was deactivated.
 
@@ -318,6 +330,12 @@ def _typed_error(
             return ItemAlreadyExistsError(status_code, detail)
         if status_code == 404 and detail.get("code") == "ITEM_NOT_FOUND":
             return ItemNotFoundError(status_code, detail)
+        if status_code == 404 and detail.get("code") == "ITEM_IMAGE_NOT_FOUND":
+            return ItemImageNotFoundError(status_code, detail)
+        if status_code == 409 and detail.get("code") == "ITEM_IMAGE_LIMIT_REACHED":
+            return ItemImageLimitReachedError(status_code, detail)
+        if status_code == 503 and detail.get("code") == "ITEM_IMAGES_UNAVAILABLE":
+            return ItemImagesUnavailableError(status_code, detail)
         if status_code == 422 and detail.get("code") == "ITEM_INACTIVE":
             return ItemInactiveError(status_code, detail)
         if status_code == 422 and detail.get("code") == "ITEM_KIND_MISMATCH":
